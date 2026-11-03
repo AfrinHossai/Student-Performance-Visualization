@@ -4,7 +4,9 @@
 from __future__ import annotations
 
 import argparse
+import certifi
 import io
+import ssl
 import sys
 import tempfile
 import urllib.error
@@ -15,7 +17,7 @@ from pathlib import Path
 from typing import BinaryIO
 
 
-DATASET_URL = "https://archive.ics.uci.edu/static/public/320/student.zip"
+DATASET_URL = "https://archive.ics.uci.edu/static/public/320/student+performance.zip"
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 RAW_DATA_DIR = PROJECT_ROOT / "data" / "raw"
 REQUIRED_FILES = ("student-mat.csv", "student-por.csv")
@@ -28,6 +30,10 @@ class DatasetDownloadError(RuntimeError):
     """Raised when the UCI dataset cannot be downloaded or validated."""
 
 
+class MissingRequiredFilesError(DatasetDownloadError):
+    """Raised when an archive does not directly contain both CSV files."""
+
+
 def _download_archive(url: str = DATASET_URL) -> bytes:
     request = urllib.request.Request(
         url,
@@ -35,7 +41,9 @@ def _download_archive(url: str = DATASET_URL) -> bytes:
     )
     try:
         with urllib.request.urlopen(
-            request, timeout=DOWNLOAD_TIMEOUT_SECONDS
+            request,
+            timeout=DOWNLOAD_TIMEOUT_SECONDS,
+            context=ssl.create_default_context(cafile=certifi.where()),
         ) as response:
             archive_bytes = response.read(MAX_ARCHIVE_BYTES + 1)
     except urllib.error.HTTPError as exc:
@@ -85,7 +93,7 @@ def _find_members(archive: zipfile.ZipFile) -> dict[str, zipfile.ZipInfo]:
 
     missing = [name for name, entries in matches.items() if not entries]
     if missing:
-        raise DatasetDownloadError(
+        raise MissingRequiredFilesError(
             "The UCI archive is missing required file(s): " + ", ".join(missing)
         )
 
@@ -107,6 +115,52 @@ def _find_members(archive: zipfile.ZipFile) -> dict[str, zipfile.ZipInfo]:
     return selected
 
 
+def _read_nested_dataset_archive(archive: zipfile.ZipFile) -> bytes | None:
+    nested_archives = [
+        member
+        for member in archive.infolist()
+        if not member.is_dir() and _member_basename(member.filename) == "student.zip"
+    ]
+    if not nested_archives:
+        return None
+    if len(nested_archives) > 1:
+        raise DatasetDownloadError("The UCI archive contains multiple student.zip files.")
+
+    nested_archive = nested_archives[0]
+    if nested_archive.file_size > MAX_ARCHIVE_BYTES:
+        raise DatasetDownloadError(
+            f"The nested archive exceeds the {MAX_ARCHIVE_BYTES:,}-byte size limit."
+        )
+    nested_bytes = archive.read(nested_archive)
+    if len(nested_bytes) > MAX_ARCHIVE_BYTES:
+        raise DatasetDownloadError(
+            f"The nested archive exceeds the {MAX_ARCHIVE_BYTES:,}-byte size limit."
+        )
+    return nested_bytes
+
+
+def _extract_members(
+    archive: zipfile.ZipFile,
+    selected_members: dict[str, zipfile.ZipInfo],
+    destination: Path,
+) -> tuple[Path, Path]:
+    # Stage files under the destination and use fixed names; archive paths
+    # are never used as filesystem paths, preventing path traversal.
+    with tempfile.TemporaryDirectory(prefix=".uci-staging-", dir=destination) as staging:
+        staging_dir = Path(staging)
+        staged_files: dict[str, Path] = {}
+        for filename in REQUIRED_FILES:
+            staged_path = staging_dir / filename
+            with archive.open(selected_members[filename]) as source:
+                _copy_limited(source, staged_path)
+            staged_files[filename] = staged_path
+
+        output_files = tuple(destination / filename for filename in REQUIRED_FILES)
+        for filename, output_path in zip(REQUIRED_FILES, output_files):
+            staged_files[filename].replace(output_path)
+    return output_files
+
+
 def download_dataset(destination: Path = RAW_DATA_DIR) -> tuple[Path, Path]:
     """Download and safely extract the two required CSV files."""
     try:
@@ -119,21 +173,19 @@ def download_dataset(destination: Path = RAW_DATA_DIR) -> tuple[Path, Path]:
 
     try:
         with zipfile.ZipFile(io.BytesIO(archive_bytes)) as archive:
-            selected_members = _find_members(archive)
-            # Stage files under the destination and use fixed names; archive paths
-            # are never used as filesystem paths, preventing path traversal.
-            with tempfile.TemporaryDirectory(prefix=".uci-staging-", dir=destination) as staging:
-                staging_dir = Path(staging)
-                staged_files: dict[str, Path] = {}
-                for filename in REQUIRED_FILES:
-                    staged_path = staging_dir / filename
-                    with archive.open(selected_members[filename]) as source:
-                        _copy_limited(source, staged_path)
-                    staged_files[filename] = staged_path
-
-                output_files = tuple(destination / filename for filename in REQUIRED_FILES)
-                for filename, output_path in zip(REQUIRED_FILES, output_files):
-                    staged_files[filename].replace(output_path)
+            try:
+                selected_members = _find_members(archive)
+            except MissingRequiredFilesError as outer_error:
+                nested_bytes = _read_nested_dataset_archive(archive)
+                if nested_bytes is None:
+                    raise outer_error
+                with zipfile.ZipFile(io.BytesIO(nested_bytes)) as nested_archive:
+                    selected_members = _find_members(nested_archive)
+                    output_files = _extract_members(
+                        nested_archive, selected_members, destination
+                    )
+            else:
+                output_files = _extract_members(archive, selected_members, destination)
     except DatasetDownloadError:
         raise
     except zipfile.BadZipFile as exc:

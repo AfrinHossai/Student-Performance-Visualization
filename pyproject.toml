@@ -9,6 +9,7 @@ description = "Research-oriented analysis, visualization, and modeling of studen
 readme = "README.md"
 requires-python = ">=3.10"
 dependencies = [
+    "certifi>=2024.2.2",
     "pandas>=2.0",
     "numpy>=1.24",
     "scipy>=1.10",

@@ -42,6 +42,24 @@ class DatasetDownloadTests(unittest.TestCase):
             self.assertFalse((temporary_path / "student-mat.csv").exists())
             self.assertFalse((temporary_path / "README.txt").exists())
 
+    def test_download_extracts_csv_files_from_nested_student_archive(self) -> None:
+        nested_archive = make_archive(
+            {
+                "student-mat.csv": b"school;G3\nGP;10\n",
+                "student-por.csv": b"school;G3\nMS;12\n",
+            }
+        )
+        outer_archive = make_archive({"student.zip": nested_archive})
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            destination = Path(temporary_directory) / "raw"
+            with patch.object(
+                download_data, "_download_archive", return_value=outer_archive
+            ):
+                output_files = download_data.download_dataset(destination)
+
+            self.assertEqual(output_files[0].read_bytes(), b"school;G3\nGP;10\n")
+            self.assertEqual(output_files[1].read_bytes(), b"school;G3\nMS;12\n")
+
     def test_download_reports_missing_required_file_without_writing_outputs(self) -> None:
         archive_bytes = make_archive({"student-mat.csv": b"school;G3\nGP;10\n"})
         with tempfile.TemporaryDirectory() as temporary_directory:
