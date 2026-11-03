@@ -55,8 +55,43 @@ st.set_page_config(
 st.markdown(
     """
     <style>
-    .stApp { background: #f6f8fb; color: #17212f; }
+    :root { color-scheme: light; }
+    .stApp, [data-testid="stAppViewContainer"] { background: #f6f8fb; color: #17212f; }
     [data-testid="stSidebar"] { background: #edf2f7; }
+    [data-testid="stSidebar"] [data-testid="stMarkdownContainer"],
+    [data-testid="stSidebar"] [data-testid="stMarkdownContainer"] h1,
+    [data-testid="stSidebar"] [data-testid="stMarkdownContainer"] h2,
+    [data-testid="stSidebar"] [data-testid="stMarkdownContainer"] h3,
+    [data-testid="stSidebar"] [data-testid="stMarkdownContainer"] p,
+    [data-testid="stSidebar"] [data-testid="stCaptionContainer"],
+    [data-testid="stSidebar"] [data-testid="stCaptionContainer"] p,
+    [data-testid="stSidebar"] [data-testid="stRadio"] label,
+    [data-testid="stSidebar"] [data-testid="stRadio"] label p,
+    [data-testid="stSidebar"] [data-testid="stRadio"] label span {
+        color: #17212f;
+    }
+    [data-testid="stSidebar"] [data-testid="stCaptionContainer"],
+    [data-testid="stSidebar"] [data-testid="stCaptionContainer"] p { color: #48596b; }
+    [data-testid="stSidebar"] [data-testid="stRadio"] label {
+        border-radius: 9px; margin: .12rem 0; padding: .4rem .55rem;
+    }
+    [data-testid="stSidebar"] [data-testid="stRadio"] label:hover {
+        background: #e0e9f0;
+    }
+    [data-testid="stSidebar"] [data-testid="stRadio"] label:focus-within {
+        outline: 2px solid #005a8b; outline-offset: 1px;
+    }
+    [data-testid="stSidebar"] [data-testid="stRadio"] label:has(input:checked),
+    [data-testid="stSidebar"] [data-testid="stRadio"] label:has([aria-checked="true"]) {
+        background: #d9ebf5; box-shadow: inset 4px 0 0 #0072b2;
+    }
+    [data-testid="stSidebar"] [data-testid="stRadio"] label:has(input:checked) p,
+    [data-testid="stSidebar"] [data-testid="stRadio"] label:has([aria-checked="true"]) p {
+        color: #12304a; font-weight: 700;
+    }
+    [data-testid="stMain"] { color: #17212f; }
+    [data-testid="stMain"] [data-testid="stCaptionContainer"],
+    [data-testid="stMain"] [data-testid="stCaptionContainer"] p { color: #526477; }
     .block-container { max-width: 1440px; padding-top: 1.7rem; padding-bottom: 3rem; }
     html, body, [class*="css"] { font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; }
     .sp-hero {
@@ -73,7 +108,13 @@ st.markdown(
     .sp-card h3 { margin-top: .1rem; color: #12304a; font-size: 1.05rem; }
     .sp-card p { color: #425466; margin-bottom: .25rem; }
     .sp-muted { color: #526477; font-size: .92rem; }
-    div[data-testid="stMetric"] { background: #ffffff; border: 1px solid #dce5ed; border-radius: 12px; padding: .8rem 1rem; }
+    div[data-testid="stMetric"] { background: #ffffff; color: #17212f; border: 1px solid #dce5ed; border-radius: 12px; padding: .8rem 1rem; }
+    div[data-testid="stMetricLabel"] *, div[data-testid="stMetricDelta"] { color: #48596b; }
+    div[data-testid="stMetricValue"] * { color: #17212f; }
+    [data-baseweb="select"] > div, [data-baseweb="input"] > div {
+        background: #ffffff; border-color: #9aa9b7; color: #17212f;
+    }
+    [data-baseweb="select"] *, [data-baseweb="input"] input { color: #17212f; }
     </style>
     """,
     unsafe_allow_html=True,
@@ -87,6 +128,35 @@ FIGURE_DIR = REPORT_DIR / "figures"
 METRICS_PATH = TABLE_DIR / "model_metrics.csv"
 MANIFEST_PATH = PROJECT_ROOT / "models" / "artifacts" / "model_artifact_manifest.json"
 ARTIFACT_DIR = MANIFEST_PATH.parent
+TEXT_COLOR = "#17212f"
+CHART_FONT = "Inter, ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif"
+
+
+def _style_chart(figure: go.Figure) -> go.Figure:
+    """Apply consistent high-contrast text and grid colors to Plotly charts."""
+    figure.update_layout(
+        template="plotly_white",
+        font={"family": CHART_FONT, "color": TEXT_COLOR, "size": 13},
+        title_font={"family": CHART_FONT, "color": TEXT_COLOR, "size": 17},
+        paper_bgcolor="#ffffff",
+        plot_bgcolor="#ffffff",
+        legend={"font": {"color": TEXT_COLOR}},
+    )
+    figure.update_xaxes(
+        color=TEXT_COLOR,
+        tickfont={"color": TEXT_COLOR},
+        title_font={"color": TEXT_COLOR},
+        gridcolor="#e1e7ed",
+        zerolinecolor="#9aa9b7",
+    )
+    figure.update_yaxes(
+        color=TEXT_COLOR,
+        tickfont={"color": TEXT_COLOR},
+        title_font={"color": TEXT_COLOR},
+        gridcolor="#e1e7ed",
+        zerolinecolor="#9aa9b7",
+    )
+    return figure
 
 
 def _responsive_width_kwargs(function: Any) -> dict[str, Any]:
@@ -221,7 +291,7 @@ def _grade_figure(
         template="plotly_white",
         margin={"l": 20, "r": 20, "t": 65, "b": 20},
     )
-    return figure
+    return _style_chart(figure)
 
 
 def _association_figure(summary: pd.DataFrame, subject: str, factor: str) -> go.Figure:
@@ -253,7 +323,7 @@ def _association_figure(summary: pd.DataFrame, subject: str, factor: str) -> go.
         margin={"l": 20, "r": 20, "t": 65, "b": 40},
         showlegend=False,
     )
-    return figure
+    return _style_chart(figure)
 
 
 def _render_overview(
@@ -555,6 +625,7 @@ def _render_model_comparison(metrics: pd.DataFrame | None, metrics_error: str | 
         margin={"l": 20, "r": 20, "t": 65, "b": 20},
         showlegend=False,
     )
+    _style_chart(chart)
     _show_plotly(chart, key=f"metrics_chart_{subject}_{metric_name}")
     st.subheader("How to read the metrics")
     definitions = st.columns(3)
