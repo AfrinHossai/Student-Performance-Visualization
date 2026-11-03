@@ -218,3 +218,17 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Downloaded and processed datasets
+data/raw/*
+!data/raw/.gitkeep
+data/processed/*
+!data/processed/.gitkeep
+
+# Generated reports and figures
+reports/figures/*
+!reports/figures/.gitkeep
+
+# Generated model artifacts
+*.joblib
+*.pkl

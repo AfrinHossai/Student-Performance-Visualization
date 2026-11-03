@@ -38,4 +38,38 @@ I will also develop interactive visualizations using Plotly and Streamlit so use
 For the machine learning component, I plan to use Linear Regression and Random Forest Regression to predict students' final grades (`G3`). I will divide the dataset into training and testing sets and evaluate model performance using Mean Absolute Error (MAE), Root Mean Squared Error (RMSE), and R-squared (R²). I will also compare predictions with and without previous grades to better understand how different variables affect predictive performance.
 
 Finally, I will summarize my findings, explain the limitations of the dataset, discuss potential biases, and present the results in a final report and presentation.
+
+## Installation and Dataset Setup
+
+The project requires Python 3.10 or newer. From the repository root, create and activate a virtual environment, then install the project dependencies:
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install --upgrade pip
+python -m pip install -e ".[dev]"
+```
+
+On Windows PowerShell, activate the environment with `.venv\Scripts\Activate.ps1`.
+
+Download the official UCI Student Performance data files into `data/raw/` by running:
+
+```bash
+python scripts/download_data.py
+```
+
+The script retrieves the UCI archive and safely writes `student-mat.csv` and `student-por.csv` to `data/raw/`. The downloaded data files are excluded from version control; rerun the command to retrieve them in a fresh checkout. The dataset is licensed under CC BY 4.0; see the [UCI Student Performance dataset page](https://archive.ics.uci.edu/dataset/320/student+performance) for dataset details and attribution information.
+
+## Repository Layout
+
+```text
+data/raw/           Original downloaded data (not tracked)
+data/processed/     Derived data products (not tracked)
+notebooks/          Research notebooks
+src/                Reusable analysis code
+app/                Streamlit application code
+scripts/            Project utility scripts
+reports/figures/    Generated report figures (not tracked)
+tests/              Automated checks
+```
  
