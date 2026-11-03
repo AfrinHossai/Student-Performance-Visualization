@@ -7,7 +7,7 @@ Afrin Hossain
 
 ## Project Description
 
-I aim to analyze student academic performance and investigate how factors such as study time, attendance, parental education, and previous grades are associated with students' final grades. I will use the Student Performance dataset from the UCI Machine Learning Repository, focusing on 649 student records from Portuguese-language courses in two secondary schools in Portugal. Python libraries such as pandas, Matplotlib, Seaborn, and Plotly will be used to clean, analyze, and visualize the dataset to identify meaningful patterns. An interactive dashboard will be developed using Streamlit to allow users to explore academic performance across different student characteristics. Additionally, I plan to use some machine learning models such as Linear Regression and Random Forest to predict final grades, evaluate prediction accuracy, and discuss potential biases and limitations.
+This project analyzes student performance and associations with study time, attendance, parental education, and other recorded factors. It uses the official UCI Student Performance files for Mathematics (395 records) and Portuguese (649 records), collected from two secondary schools in Portugal. The subject files remain separate because they may contain some of the same students. Reusable Python analysis and an interactive Streamlit dashboard support exploratory views and comparison of baseline, Linear Regression, and Random Forest predictions of final grades. The research focus is on transparent validation, leakage-aware early prediction, and clear discussion of limitations.
 
 Here is the link of dataset.
 https://archive.ics.uci.edu/dataset/320/student+performance
@@ -17,12 +17,12 @@ https://archive.ics.uci.edu/dataset/320/student+performance
 
 ### Interface Plan
 
-I plan to develop an interactive web-based dashboard using Streamlit and Plotly to help users explore student academic performance. The dashboard will include an overview of the dataset, visualizations showing relationships between student characteristics and final grades, and a machine learning prediction section. Users will be able to filter the data by factors such as school, study time, and previous academic performance to compare different student groups. Interactive charts will include hover information, clear labels, and accessible colors to make the findings easier to understand. The interface will be designed with simple navigation so that students, teachers, and other interested users can explore the data and understand the results.
+The Streamlit dashboard provides an overview, filtered exploratory analysis, model comparison, and an illustrative prediction demo. Exploratory charts summarize cohorts and show group counts, grade distributions, and associations with clear labels. Prediction uses existing subject-specific fitted models when available; it does not retrain models when the app starts.
 
 
 ### Data Collection and Storage Plan
 
-I will use the Student Performance dataset from the UCI Machine Learning Repository, which contains academic, demographic, social, and school-related information collected from two secondary schools in Portugal. For this project, I will focus on the `student-por.csv` file, which contains 649 student records and 33 columns. I have downloaded the dataset and will use Python and pandas to load it, inspect data types, check for missing values and duplicates, and identify any invalid or inconsistent values. Although the dataset is reported to have no missing values, I will verify its quality independently and document all cleaning and preprocessing decisions. I will keep the original CSV file separate from the cleaned dataset and organize my work into folders for data, notebooks, visualizations, and reports. I will use GitHub to maintain version control for my code and documentation, while excluding local data files through `.gitignore` and providing instructions to download the original dataset for reproducibility.
+The official UCI Student Performance dataset contains academic, demographic, social, and school-related information collected from two secondary schools in Portugal. This project uses both `student-mat.csv` and `student-por.csv` (33 columns each), validates them independently, and keeps the original CSV files unchanged. The validated copies have no missing cells or duplicate rows. Raw files remain local and excluded from version control; the repository includes instructions to download them reproducibly.
 
 
 
@@ -69,6 +69,24 @@ After downloading the official subject files, run the early-prediction experimen
 ```
 
 Mathematics and Portuguese are modeled separately. The primary setting excludes `G1`, `G2`, and `G3` from predictors; cumulative `absences` is also excluded because its timing may extend beyond an early prediction point. The run writes its evaluation report, comparison tables, and held-out plots under `reports/`, and stores local fitted pipelines under `models/artifacts/`. Raw data and fitted model artifacts are excluded from Git.
+
+## Running the Dashboard
+
+Start the local Streamlit app from the repository root:
+
+```bash
+streamlit run app/streamlit_app.py
+```
+
+The dashboard includes **Overview**, **Exploratory Analysis**, **Model Comparison**, and **Prediction Demo** sections. Interactive cohort filters require the validated files in `data/raw/`. The prediction demo also requires locally generated model artifacts and the held-out metrics table. Prepare them before class with:
+
+```bash
+python scripts/download_data.py
+./.venv/bin/python scripts/run_eda.py
+./.venv/bin/python scripts/run_model_experiments.py
+```
+
+The app runs locally and does not require an internet connection once dependencies and local data/model files are prepared. For an offline checkout that has no raw data or model artifacts, the dashboard can show the committed static EDA snapshot and model comparison table; interactive cohort filters and prediction remain unavailable until the files are prepared. Missing inputs are shown with setup instructions rather than example predictions or replacement metrics.
 
 ## Repository Layout
 
