@@ -1,0 +1,49 @@
+subject,factor,factor_label,level,n,mean_g3,median_g3,q1_g3,q3_g3
+Mathematics,school,School,GP,349,10.489971346704872,11.0,8.0,14.0
+Mathematics,school,School,MS,46,9.847826086956522,10.0,8.0,12.75
+Mathematics,sex,Sex,F,208,9.966346153846153,10.0,8.0,13.0
+Mathematics,sex,Sex,M,187,10.914438502673796,11.0,9.0,14.0
+Mathematics,address,Home address,R,88,9.511363636363637,10.0,7.0,12.0
+Mathematics,address,Home address,U,307,10.674267100977199,11.0,9.0,14.0
+Mathematics,famsize,Family size,GT3,281,10.177935943060499,11.0,8.0,14.0
+Mathematics,famsize,Family size,LE3,114,11.0,11.0,9.0,13.75
+Mathematics,Pstatus,Parents' cohabitation,A,41,11.195121951219512,11.0,9.0,13.0
+Mathematics,Pstatus,Parents' cohabitation,T,354,10.324858757062147,11.0,8.0,14.0
+Mathematics,schoolsup,School support,no,344,10.561046511627907,11.0,9.0,14.0
+Mathematics,schoolsup,School support,yes,51,9.431372549019608,10.0,8.0,11.0
+Mathematics,famsup,Family support,no,153,10.640522875816993,11.0,9.0,14.0
+Mathematics,famsup,Family support,yes,242,10.272727272727273,11.0,8.0,13.0
+Mathematics,paid,Paid subject classes,no,214,9.985981308411215,11.0,8.0,14.0
+Mathematics,paid,Paid subject classes,yes,181,10.922651933701658,11.0,9.0,13.0
+Mathematics,activities,Extracurricular activities,no,194,10.34020618556701,11.0,8.0,13.0
+Mathematics,activities,Extracurricular activities,yes,201,10.487562189054726,11.0,9.0,14.0
+Mathematics,higher,Higher education aspiration,no,20,6.8,8.0,0.0,10.0
+Mathematics,higher,Higher education aspiration,yes,375,10.608,11.0,9.0,14.0
+Mathematics,internet,Internet access,no,66,9.409090909090908,10.0,7.25,12.0
+Mathematics,internet,Internet access,yes,329,10.617021276595745,11.0,9.0,14.0
+Mathematics,romantic,Romantic relationship,no,263,10.836501901140684,11.0,9.0,14.0
+Mathematics,romantic,Romantic relationship,yes,132,9.575757575757576,11.0,8.0,13.0
+Portuguese,school,School,GP,423,12.576832151300236,13.0,11.0,14.0
+Portuguese,school,School,MS,226,10.650442477876107,11.0,9.0,13.0
+Portuguese,sex,Sex,F,383,12.2532637075718,12.0,10.0,14.0
+Portuguese,sex,Sex,M,266,11.406015037593985,11.0,10.0,13.0
+Portuguese,address,Home address,R,197,11.086294416243655,11.0,10.0,13.0
+Portuguese,address,Home address,U,452,12.263274336283185,12.0,10.0,14.0
+Portuguese,famsize,Family size,GT3,457,11.811816192560174,12.0,10.0,14.0
+Portuguese,famsize,Family size,LE3,192,12.130208333333334,12.0,10.0,14.0
+Portuguese,Pstatus,Parents' cohabitation,A,80,11.9125,12.0,10.0,14.0
+Portuguese,Pstatus,Parents' cohabitation,T,569,11.905096660808436,12.0,10.0,14.0
+Portuguese,schoolsup,School support,no,581,11.97934595524957,12.0,10.0,14.0
+Portuguese,schoolsup,School support,yes,68,11.279411764705882,11.0,10.0,13.0
+Portuguese,famsup,Family support,no,251,11.665338645418327,12.0,10.0,14.0
+Portuguese,famsup,Family support,yes,398,12.057788944723619,12.0,10.0,14.0
+Portuguese,paid,Paid subject classes,no,610,11.950819672131148,12.0,10.0,14.0
+Portuguese,paid,Paid subject classes,yes,39,11.205128205128204,12.0,10.0,13.0
+Portuguese,activities,Extracurricular activities,no,334,11.718562874251496,11.0,10.0,14.0
+Portuguese,activities,Extracurricular activities,yes,315,12.104761904761904,12.0,10.0,14.0
+Portuguese,higher,Higher education aspiration,no,69,8.797101449275363,10.0,8.0,10.0
+Portuguese,higher,Higher education aspiration,yes,580,12.275862068965518,12.0,10.75,14.0
+Portuguese,internet,Internet access,no,151,11.026490066225165,11.0,10.0,13.0
+Portuguese,internet,Internet access,yes,498,12.17269076305221,12.0,10.0,14.0
+Portuguese,romantic,Romantic relationship,no,410,12.129268292682926,12.0,10.0,14.0
+Portuguese,romantic,Romantic relationship,yes,239,11.523012552301255,12.0,10.0,14.0

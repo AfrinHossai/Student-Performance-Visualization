@@ -228,6 +228,9 @@ data/processed/*
 # Generated reports and figures
 reports/figures/*
 !reports/figures/.gitkeep
+!reports/figures/eda_*.png
+reports/tables/*
+!reports/tables/eda_*.csv
 
 # Generated model artifacts
 *.joblib

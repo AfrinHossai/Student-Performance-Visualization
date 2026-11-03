@@ -69,7 +69,8 @@ notebooks/          Research notebooks
 src/                Reusable analysis code
 app/                Streamlit application code
 scripts/            Project utility scripts
-reports/figures/    Generated report figures (not tracked)
+reports/figures/    Generated figures; EDA PNG report assets are tracked
+reports/tables/     Generated summary tables; EDA CSV report assets are tracked
 tests/              Automated checks
 ```
  
