@@ -35,7 +35,7 @@ I will create at least five static visualizations, including a histogram of fina
 
 I will also develop interactive visualizations using Plotly and Streamlit so users can filter student groups and explore patterns dynamically.
 
-For the machine learning component, I plan to use Linear Regression and Random Forest Regression to predict students' final grades (`G3`). I will divide the dataset into training and testing sets and evaluate model performance using Mean Absolute Error (MAE), Root Mean Squared Error (RMSE), and R-squared (R²). I will also compare predictions with and without previous grades to better understand how different variables affect predictive performance.
+For the machine learning component, I plan to use a dummy baseline, Linear Regression, and Random Forest Regression to predict students' final grades (`G3`). The primary setting is early prediction: `G1` and `G2` are excluded from predictors to prevent target leakage. I will divide each subject dataset into training and testing sets and evaluate model performance using Mean Absolute Error (MAE), Root Mean Squared Error (RMSE), and R-squared (R²).
 
 Finally, I will summarize my findings, explain the limitations of the dataset, discuss potential biases, and present the results in a final report and presentation.
 
@@ -60,6 +60,16 @@ python scripts/download_data.py
 
 The script retrieves the UCI archive and safely writes `student-mat.csv` and `student-por.csv` to `data/raw/`. The downloaded data files are excluded from version control; rerun the command to retrieve them in a fresh checkout. The dataset is licensed under CC BY 4.0; see the [UCI Student Performance dataset page](https://archive.ics.uci.edu/dataset/320/student+performance) for dataset details and attribution information.
 
+## Reproducing the Model Experiments
+
+After downloading the official subject files, run the early-prediction experiments from the repository root:
+
+```bash
+./.venv/bin/python scripts/run_model_experiments.py
+```
+
+Mathematics and Portuguese are modeled separately. The primary setting excludes `G1`, `G2`, and `G3` from predictors; cumulative `absences` is also excluded because its timing may extend beyond an early prediction point. The run writes its evaluation report, comparison tables, and held-out plots under `reports/`, and stores local fitted pipelines under `models/artifacts/`. Raw data and fitted model artifacts are excluded from Git.
+
 ## Repository Layout
 
 ```text
@@ -69,8 +79,9 @@ notebooks/          Research notebooks
 src/                Reusable analysis code
 app/                Streamlit application code
 scripts/            Project utility scripts
-reports/figures/    Generated figures; EDA PNG report assets are tracked
-reports/tables/     Generated summary tables; EDA CSV report assets are tracked
+reports/figures/    Generated figures; EDA and model report assets are tracked
+reports/tables/     Generated summary tables; EDA and model report assets are tracked
+models/artifacts/   Local fitted model pipelines (not tracked)
 tests/              Automated checks
 ```
  

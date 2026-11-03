@@ -1,0 +1,7 @@
+subject,model,train_n,test_n,mae,rmse,r2,rf_tuning_cv_mae
+Mathematics,Dummy baseline,316,79,3.64585,4.5501807,-0.0097096435,
+Mathematics,Linear Regression,316,79,3.3403453,4.1750208,0.14992643,
+Mathematics,Random Forest,316,79,3.3832155,4.2163469,0.13301438,3.2302701
+Portuguese,Dummy baseline,519,130,2.394605,3.1725903,-0.032159805,
+Portuguese,Linear Regression,519,130,2.142585,2.8437788,0.17070205,
+Portuguese,Random Forest,519,130,1.9694451,2.7536528,0.22243388,1.9334405

@@ -229,9 +229,12 @@ data/processed/*
 reports/figures/*
 !reports/figures/.gitkeep
 !reports/figures/eda_*.png
+!reports/figures/model_*.png
 reports/tables/*
 !reports/tables/eda_*.csv
+!reports/tables/model_*.csv
 
 # Generated model artifacts
+models/artifacts/
 *.joblib
 *.pkl
