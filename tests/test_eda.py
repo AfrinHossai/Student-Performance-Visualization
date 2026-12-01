@@ -9,7 +9,6 @@ import pytest
 from student_performance.eda import (
     CATEGORICAL_FACTORS,
     ORDINAL_FACTORS,
-    SUBJECT_FILES,
     analyze_g3_associations,
     benjamini_hochberg,
     create_eda_figures,
@@ -44,18 +43,16 @@ def make_association_frame() -> pd.DataFrame:
     return frame
 
 
-def test_loader_keeps_subject_datasets_separate() -> None:
-    data_directory = Path(__file__).resolve().parents[1] / "data" / "raw"
-    if not all((data_directory / filename).is_file() for filename in SUBJECT_FILES.values()):
-        pytest.skip("Run scripts/download_data.py to retrieve the official UCI files.")
-
-    subjects = load_subject_datasets(data_directory)
+def test_loader_keeps_subject_datasets_separate(subject_csv_directory: Path) -> None:
+    subjects = load_subject_datasets(subject_csv_directory)
 
     assert list(subjects) == ["Mathematics", "Portuguese"]
     assert [len(subjects[subject]) for subject in subjects] == [395, 649]
     assert subjects["Mathematics"] is not subjects["Portuguese"]
     assert subjects["Mathematics"].attrs["subject"] == "Mathematics"
     assert subjects["Portuguese"].attrs["subject"] == "Portuguese"
+    assert subjects["Mathematics"]["G3"].iloc[0] == 0
+    assert subjects["Portuguese"]["G3"].iloc[0] == 3
 
 
 def test_loader_reports_missing_input_files(tmp_path: Path) -> None:

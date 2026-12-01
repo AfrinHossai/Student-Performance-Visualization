@@ -16,10 +16,6 @@ from student_performance.validation import (
 )
 
 
-REPOSITORY_ROOT = Path(__file__).resolve().parents[1]
-RAW_DATA_DIRECTORY = REPOSITORY_ROOT / "data" / "raw"
-
-
 def make_valid_dataframe() -> pd.DataFrame:
     """Build a tiny in-memory frame for checking validator behavior only."""
     values = {
@@ -58,11 +54,10 @@ def test_validation_reports_duplicates_missing_values_and_invalid_grades() -> No
 
 
 @pytest.mark.parametrize("filename", ("student-mat.csv", "student-por.csv"))
-def test_downloaded_official_datasets_pass_validation(filename: str) -> None:
-    path = RAW_DATA_DIRECTORY / filename
-    if not path.is_file():
-        pytest.skip("Run scripts/download_data.py to retrieve the official UCI files.")
-
+def test_csv_validation_accepts_expected_subject_schema_and_counts(
+    filename: str, subject_csv_directory: Path
+) -> None:
+    path = subject_csv_directory / filename
     result = validate_dataset(path)
 
     assert result.is_valid, result.errors
@@ -75,3 +70,17 @@ def test_downloaded_official_datasets_pass_validation(filename: str) -> None:
     for minimum, maximum in result.grade_ranges.values():
         assert minimum is not None and maximum is not None
         assert 0 <= minimum <= maximum <= 20
+
+
+@pytest.mark.parametrize("filename", ("student-mat.csv", "student-por.csv"))
+def test_csv_validation_rejects_incorrect_subject_row_counts(
+    filename: str, subject_csv_directory: Path
+) -> None:
+    path = subject_csv_directory / filename
+    frame = pd.read_csv(path, sep=";").iloc[:-1]
+    frame.to_csv(path, sep=";", index=False)
+
+    result = validate_dataset(path)
+
+    assert not result.is_valid
+    assert any(f"Expected {EXPECTED_ROW_COUNTS[filename]} rows" in error for error in result.errors)
