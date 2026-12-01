@@ -33,6 +33,7 @@ from student_performance.dashboard_logic import (  # noqa: E402
     SUBJECTS,
     association_summary,
     build_prediction_frame,
+    cohort_filter_defaults,
     filter_subject_data,
     grade_distribution,
     load_artifact_manifest,
@@ -115,6 +116,11 @@ st.markdown(
         background: #ffffff; border-color: #9aa9b7; color: #17212f;
     }
     [data-baseweb="select"] *, [data-baseweb="input"] input { color: #17212f; }
+    @media (max-width: 640px) {
+        .block-container { padding: 1rem; }
+        .sp-hero { padding: 1rem; }
+        .sp-card { min-height: auto; }
+    }
     </style>
     """,
     unsafe_allow_html=True,
@@ -172,6 +178,16 @@ def _show_plotly(figure: go.Figure, *, key: str) -> None:
 
 def _show_dataframe(dataframe: pd.DataFrame, **kwargs: Any) -> None:
     st.dataframe(dataframe, **kwargs, **_responsive_width_kwargs(st.dataframe))
+
+
+def _remember_subject(key: str) -> None:
+    st.session_state[f"saved_{key}"] = st.session_state[key]
+
+
+def _subject_selector(label: str, key: str) -> str:
+    previous = st.session_state.get(f"saved_{key}", SUBJECTS[0])
+    return st.selectbox(label, SUBJECTS, index=SUBJECTS.index(previous), key=key,
+                        on_change=_remember_subject, args=(key,))
 
 
 def _signature(path: Path) -> tuple[str, int | None, int | None]:
@@ -303,7 +319,7 @@ def _association_figure(summary: pd.DataFrame, subject: str, factor: str) -> go.
         lower_error = (summary["median"] - summary["q1"]).clip(lower=0)
         figure.add_trace(
             go.Bar(
-                x=summary["category"].astype(str),
+                x=[f"{row.category}<br>(n={int(row.n)})" for row in summary.itertuples()],
                 y=summary["median"],
                 marker_color="#0072B2" if subject == "Mathematics" else "#D55E00",
                 error_y={"type": "data", "array": upper_error, "arrayminus": lower_error, "symmetric": False, "thickness": 1.2, "width": 4, "color": "#283747"},
@@ -350,7 +366,7 @@ def _render_overview(
         else:
             filename_path = DATA_DIR / filename
             status = (
-                "expected archive count; local file failed validation"
+                "expected archive count; complete local validation unavailable"
                 if filename_path.is_file()
                 else "expected archive count; local file unavailable"
             )
@@ -404,9 +420,27 @@ def _render_overview(
         st.caption("Raw files and fitted artifacts stay local and are excluded from Git. The model artifacts are not retrained when this app starts.")
 
 
+FILTER_WIDGETS = {"schools": "school", "sexes": "sex", "studytimes": "studytime",
+                  "failures": "failures", "medu": "medu", "fedu": "fedu", "absences": "absences"}
+
+
+def _reset_cohort_filters(subject: str, defaults: dict[str, Any]) -> None:
+    st.session_state[f"applied_cohort_{subject}"] = defaults
+    for field, prefix in FILTER_WIDGETS.items():
+        st.session_state[f"{prefix}_{subject}"] = defaults[field]
+
+
 def _render_filter_form(frame: pd.DataFrame, subject: str) -> dict[str, Any]:
     st.subheader("Choose a cohort")
-    with st.expander("Filters · all source records are selected by default", expanded=False):
+    defaults = cohort_filter_defaults(frame)
+    applied_key = f"applied_cohort_{subject}"
+    applied_selections = st.session_state.get(applied_key, defaults)
+    for field, prefix in FILTER_WIDGETS.items():
+        key = f"{prefix}_{subject}"
+        if key not in st.session_state:
+            st.session_state[key] = applied_selections[field]
+    st.caption("Open Filters, choose values, then Apply filters. Clearing a category selects no records. Reset filters restores this subject's full cohort.")
+    with st.expander("Filters · apply changes or reset to all records", expanded=False):
         with st.form(f"cohort_filters_{subject}"):
             columns = st.columns(3)
             schools = sorted(frame["school"].dropna().unique().tolist())
@@ -416,24 +450,24 @@ def _render_filter_form(frame: pd.DataFrame, subject: str) -> dict[str, Any]:
             medu_values = sorted(frame["Medu"].dropna().unique().tolist())
             fedu_values = sorted(frame["Fedu"].dropna().unique().tolist())
             with columns[0]:
-                selected_schools = st.multiselect("School", schools, default=schools, key=f"school_{subject}")
-                selected_sexes = st.multiselect("Sex", sexes, default=sexes, key=f"sex_{subject}")
+                selected_schools = st.multiselect("School", schools, key=f"school_{subject}")
+                selected_sexes = st.multiselect("Sex", sexes, key=f"sex_{subject}")
             with columns[1]:
-                selected_studytime = st.multiselect("Study time category", studytimes, default=studytimes, key=f"studytime_{subject}")
-                selected_failures = st.multiselect("Past failures category", failure_values, default=failure_values, key=f"failures_{subject}")
+                selected_studytime = st.multiselect("Study time category", studytimes, key=f"studytime_{subject}", format_func=lambda value: _input_display_value("studytime", value))
+                selected_failures = st.multiselect("Past failures category", failure_values, key=f"failures_{subject}")
             with columns[2]:
-                selected_medu = st.multiselect("Mother's education category", medu_values, default=medu_values, key=f"medu_{subject}")
-                selected_fedu = st.multiselect("Father's education category", fedu_values, default=fedu_values, key=f"fedu_{subject}")
+                selected_medu = st.multiselect("Mother's education category", medu_values, key=f"medu_{subject}", format_func=lambda value: _input_display_value("Medu", value))
+                selected_fedu = st.multiselect("Father's education category", fedu_values, key=f"fedu_{subject}", format_func=lambda value: _input_display_value("Fedu", value))
             absence_min, absence_max = int(frame["absences"].min()), int(frame["absences"].max())
             selected_absences = st.slider(
                 "Cumulative absences in this exploratory view",
                 min_value=absence_min,
                 max_value=absence_max,
-                value=(absence_min, absence_max),
                 step=1,
                 key=f"absences_{subject}",
             )
             applied = st.form_submit_button("Apply filters", type="primary")
+            st.form_submit_button("Reset filters", on_click=_reset_cohort_filters, args=(subject, defaults))
     selections = {
         "schools": selected_schools,
         "sexes": selected_sexes,
@@ -444,16 +478,17 @@ def _render_filter_form(frame: pd.DataFrame, subject: str) -> dict[str, Any]:
         "absences": selected_absences,
     }
     if applied:
-        st.toast("Cohort filters applied.", icon="✓")
-    return selections
+        st.session_state[applied_key] = selections
+        st.toast("Cohort filters applied.")
+    return st.session_state.get(applied_key, defaults)
 
 
 def _render_interactive_eda(frames: dict[str, pd.DataFrame]) -> None:
     _hero(
         "Exploratory Analysis",
-        "Filter a subject-specific cohort and review aggregated grade patterns. The charts do not expose individual records.",
+        "Filter one subject and review aggregate grade patterns. Very small cohorts can reveal individual values; do not share tiny-cohort views.",
     )
-    subject = st.selectbox("Subject", SUBJECTS, key="eda_subject")
+    subject = _subject_selector("Subject", "eda_subject")
     source = frames[subject]
     selections = _render_filter_form(source, subject)
     filtered = filter_subject_data(source, **selections)
@@ -465,8 +500,10 @@ def _render_interactive_eda(frames: dict[str, pd.DataFrame]) -> None:
         "The absences chart is descriptive even though absences is excluded from early-prediction models."
     )
     if filtered.empty:
-        st.warning("No records match the selected filters. Broaden the filters to view charts.")
+        st.warning("No records match the selected filters. Broaden the filters or use Reset filters to view charts.")
         return
+    if len(filtered) < 20:
+        st.warning("This cohort has fewer than 20 records. Summaries are unstable and may reveal individual values; broaden or reset filters and do not publish tiny-cohort views. This is not a privacy guarantee.")
 
     selected_grades = st.multiselect(
         "Grade periods", GRADE_COLUMNS, default=["G3"], key=f"grades_{subject}"
@@ -476,7 +513,7 @@ def _render_interactive_eda(frames: dict[str, pd.DataFrame]) -> None:
     else:
         try:
             distribution = grade_distribution(filtered, selected_grades)
-            _show_plotly(_grade_figure(distribution, subject), key=f"grade_plot_{subject}")
+            _show_plotly(_grade_figure(distribution, subject, cohort_label=f"filtered cohort, n={len(filtered)}"), key=f"grade_plot_{subject}")
         except ValueError as exc:
             st.error(f"Could not summarize the selected grades: {exc}")
 
@@ -541,6 +578,7 @@ def _render_static_eda(subject: str, data_error: str | None) -> None:
 
     figure = FIGURE_DIR / "eda_ordinal_g3_associations.png"
     absence_figure = FIGURE_DIR / "eda_absences_g3_associations.png"
+    st.caption("The images below include both subject files. The subject selector changes the interactive snapshot chart and association table above.")
     if figure.is_file():
         st.image(str(figure), caption="Committed subject-separated ordinal association plots")
     if absence_figure.is_file():
@@ -552,7 +590,7 @@ def _render_eda(frames: dict[str, pd.DataFrame] | None, data_error: str | None) 
         _render_interactive_eda(frames)
     else:
         _hero("Exploratory Analysis", "A static offline snapshot is available when raw data files are absent.")
-        subject = st.selectbox("Subject", SUBJECTS, key="static_eda_subject")
+        subject = _subject_selector("Subject", "static_eda_subject")
         _render_static_eda(subject, data_error)
 
 
@@ -572,7 +610,7 @@ def _render_model_comparison(metrics: pd.DataFrame | None, metrics_error: str | 
         st.code("./.venv/bin/python scripts/run_model_experiments.py", language="bash")
         return
 
-    subject = st.selectbox("Subject", SUBJECTS, key="metrics_subject")
+    subject = _subject_selector("Subject", "metrics_subject")
     rows = _metric_rows(metrics, subject)
     if rows.empty:
         st.warning(f"No saved metrics are recorded for {subject}.")
@@ -618,11 +656,14 @@ def _render_model_comparison(metrics: pd.DataFrame | None, metrics_error: str | 
             "MAE difference vs Dummy": st.column_config.TextColumn("MAE difference vs Dummy"),
         },
     )
+    st.caption("A negative MAE difference vs Dummy means lower error than the baseline. MAE/RMSE use grade points; R² is unitless and can be negative.")
 
     metric_name = st.selectbox(
         "Metric to chart", ["mae", "rmse", "r2"], format_func={"mae": "MAE · lower is better", "rmse": "RMSE · lower is better", "r2": "R² · higher is better"}.get,
         key="metric_chart_select",
     )
+    metric_label = {"mae": "MAE", "rmse": "RMSE", "r2": "R²"}[metric_name]
+    st.caption("The summary above compares MAE. This selector changes only the chart; saved scores and cohort filters do not change model evaluation.")
     chart = go.Figure(
         go.Bar(
             x=rows["model"].astype(str),
@@ -630,11 +671,12 @@ def _render_model_comparison(metrics: pd.DataFrame | None, metrics_error: str | 
             marker_color=["#6B7280" if name == "Dummy baseline" else "#0072B2" if name == "Linear Regression" else "#D55E00" for name in rows["model"].astype(str)],
             text=[f"{float(value):.3f}" for value in rows[metric_name]],
             textposition="outside",
-            hovertemplate="%{x}<br>" + metric_name.upper() + " %{y:.3f}<extra></extra>",
+            hovertemplate="%{x}<br>" + metric_label + " %{y:.3f}<extra></extra>",
+            cliponaxis=False,
         )
     )
     chart.update_layout(
-        title=f"{subject} · held-out {metric_name.upper()} by model",
+        title=f"{subject} · held-out {metric_label} by model",
         xaxis_title="Model",
         yaxis_title={"mae": "MAE (grade points)", "rmse": "RMSE (grade points)", "r2": "R²"}[metric_name],
         template="plotly_white",
@@ -661,6 +703,11 @@ def _input_display_value(column: str, value: Any) -> str:
         return EDUCATION_LABELS.get(int(value), str(value))
     if column == "traveltime":
         return {1: "1 · under 15 min", 2: "2 · 15–30 min", 3: "3 · 30–60 min", 4: "4 · over 60 min"}.get(int(value), str(value))
+    labels = {"address": {"R": "R · rural", "U": "U · urban"},
+              "famsize": {"GT3": "GT3 · more than 3", "LE3": "LE3 · at most 3"},
+              "Pstatus": {"T": "T · together", "A": "A · apart"}}
+    if column in labels:
+        return labels[column].get(value, str(value))
     return str(value)
 
 
@@ -721,7 +768,7 @@ def _render_prediction(
     st.warning(
         "Do not enter names or identifying information. This demonstration is not an assessment or an educational recommendation. "
         "Never use a prediction as the sole basis for grading, admission, or intervention decisions. "
-        "The model uses early available fields only; G1, G2, G3, and cumulative absences are excluded."
+        "G1, G2, G3, and cumulative absences are excluded for the early-prediction setting; the timing of every remaining field is not independently established."
     )
     if not frames:
         st.info("Prediction inputs require the validated raw subject files. Download the official files, then run the model experiment script.")
@@ -740,7 +787,7 @@ def _render_prediction(
         st.code("./.venv/bin/python scripts/run_model_experiments.py", language="bash")
         return
 
-    subject = st.selectbox("Prediction subject", SUBJECTS, key="prediction_subject")
+    subject = _subject_selector("Prediction subject", "prediction_subject")
     source = frames[subject]
     try:
         columns = prediction_feature_columns(manifest, subject, source)
@@ -786,9 +833,11 @@ def _render_prediction(
         estimate = predict_single_grade(model, input_frame, columns)
     except (FileNotFoundError, ValueError, OSError, AttributeError) as exc:
         st.error(f"Could not produce an estimate from the saved model: {exc}")
+        st.info("Check the trusted local model files and README setup. No replacement estimate or automatic training is performed.")
         return
 
     st.success(f"Illustrative estimated G3: **{estimate:.2f} / 20**")
+    st.caption("This estimate belongs to the submitted values. After editing form inputs, press Estimate final grade again.")
     if estimate < 0 or estimate > 20:
         st.warning("This unmodified regression estimate falls outside the 0–20 target range; the app does not clip model outputs.")
     model_row = subject_metrics.loc[subject_metrics["model"] == selected_model].iloc[0]
@@ -826,11 +875,10 @@ def main() -> None:
         section = st.radio(
             "Navigate",
             ["Overview", "Exploratory Analysis", "Model Comparison", "Prediction Demo"],
-            label_visibility="collapsed",
         )
         st.divider()
         st.caption("Data status")
-        st.markdown("✅ Both datasets validated" if frames else "⚠️ Raw data unavailable")
+        st.markdown("✅ Both datasets validated" if frames else "⚠️ Raw data missing or invalid")
         st.markdown("✅ Saved metrics loaded" if metrics is not None else "⚠️ Metrics unavailable")
         st.markdown("✅ Saved model files available" if artifact_files_available else "⚠️ Saved model files unavailable")
 

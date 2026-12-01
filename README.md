@@ -91,6 +91,8 @@ python -m streamlit run app/streamlit_app.py
 
 Use the default-path local datasets/models from steps 2–4 for cohort filtering and predictions. The app checks dataset validity, feature order, and model/manifest compatibility. Without raw data or model artifacts it can display committed static EDA and model comparison snapshots; filters and predictions show setup guidance. Once dependencies and inputs are prepared, the app works offline. It does not require credentials or fit models when opened.
 
+For classroom operation, see the [dashboard usability and demonstration guide](reports/dashboard_usability.md). It inventories all four pages and their controls, explains Apply/Reset and subject-specific cohort state, distinguishes saved model metrics from a hypothetical prediction, and gives a short demo sequence. Small-cohort warnings are cautions, not privacy guarantees.
+
 ## Data preparation and research documentation
 
 | Report | Purpose |
@@ -102,6 +104,7 @@ Use the default-path local datasets/models from steps 2–4 for cohort filtering
 | [Static visualization inventory](reports/static_visualization_audit.md) | All eleven figures, sources, axes, units, encodings, interpretations, and visual review |
 | [Model evaluation](reports/model_evaluation.md) | Split/tuning methodology, original scores, and held-out diagnostics |
 | [Bias and ethics](reports/bias_ethics.md) | Representation, observed subgroup errors, privacy, uncertainty, and responsible use |
+| [Dashboard usability](reports/dashboard_usability.md) | Pages, controls, interaction checks, offline behavior, and classroom demo workflow |
 
 The validated files have 33 columns each, no missing cells, and no duplicate rows within either file. They remain unchanged; validation rejects problems rather than silently fixing records. Descriptive EDA uses original values, whereas model preprocessing learns its transformations only from training partitions. Numeric ordinal codes remain numeric in the existing models, which imposes a spacing assumption for Linear Regression. The preparation report distinguishes this from rank-based EDA and explains unknown-category handling.
 

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import pickle
 from pathlib import Path
 from typing import Any, Sequence
 
@@ -10,7 +11,7 @@ import joblib
 import numpy as np
 import pandas as pd
 
-from student_performance.validation import EXPECTED_ROW_COUNTS, validate_dataframe
+from student_performance.validation import CATEGORY_LEVELS, INTEGER_RANGES, EXPECTED_ROW_COUNTS, validate_dataframe
 
 
 SUBJECT_FILES = {
@@ -58,6 +59,9 @@ FEATURE_GROUPS = {
     ),
 }
 FEATURE_LABELS = {
+    "school": "School (recorded code)", "sex": "Recorded sex", "age": "Age (years)",
+    "address": "Home address type", "reason": "Reason for choosing school",
+    "guardian": "Guardian", "nursery": "Attended nursery school",
     "Pstatus": "Parents living together",
     "Medu": "Mother's education",
     "Fedu": "Father's education",
@@ -201,7 +205,20 @@ def load_model_artifact(path: str | Path) -> Any:
     source = Path(path)
     if not source.is_file():
         raise FileNotFoundError(f"Fitted model artifact is missing: {source}")
-    return joblib.load(source)
+    try:
+        return joblib.load(source)
+    except (EOFError, ImportError, IndexError, KeyError, TypeError, pickle.UnpicklingError) as exc:
+        raise ValueError("Could not load the saved model. Restore a trusted compatible local artifact; see README setup.") from exc
+
+
+def cohort_filter_defaults(dataframe: pd.DataFrame) -> dict[str, Any]:
+    """Select every recorded category and the full absence range for one subject."""
+    if dataframe.empty:
+        raise ValueError("Cohort filter defaults require a non-empty subject dataset.")
+    fields = {"schools": "school", "sexes": "sex", "studytimes": "studytime",
+              "failures": "failures", "medu": "Medu", "fedu": "Fedu"}
+    return {**{key: sorted(dataframe[column].dropna().unique().tolist()) for key, column in fields.items()},
+            "absences": (int(dataframe.absences.min()), int(dataframe.absences.max()))}
 
 
 def filter_subject_data(
@@ -293,6 +310,7 @@ def association_summary(dataframe: pd.DataFrame, factor: str) -> pd.DataFrame:
     grade_values = working["G3"].to_numpy(dtype=float)
     if not np.isfinite(grade_values).all() or ((grade_values < 0) | (grade_values > 20)).any():
         raise ValueError("G3 values must be finite and within the 0–20 grade scale.")
+    working = working.sort_values(factor, kind="stable")
 
     if factor == "absences":
         labels = ("0", "1", "2–3", "4–5", "6–10", "11+")
@@ -344,8 +362,19 @@ def build_prediction_frame(
             details.append("unexpected " + ", ".join(sorted(extra)))
         raise ValueError("Prediction input does not match the model schema: " + "; ".join(details))
     values = [feature_values[column] for column in columns]
+    if any(not pd.api.types.is_scalar(value) for value in values):
+        raise ValueError("Each prediction input must be one scalar value.")
     if any(pd.isna(value) for value in values):
         raise ValueError("Prediction inputs cannot contain missing values.")
+    for column, value in zip(columns, values):
+        if column in CATEGORY_LEVELS and value not in CATEGORY_LEVELS[column]:
+            raise ValueError(f"Prediction input {column} has an unrecognized category.")
+        if column in INTEGER_RANGES:
+            low, high = INTEGER_RANGES[column]
+            if (isinstance(value, (bool, np.bool_))
+                or not isinstance(value, (int, float, np.integer, np.floating))
+                or not np.isfinite(value) or float(value) % 1 != 0 or not low <= value <= high):
+                raise ValueError(f"Prediction input {column} must be an integer in {low}–{high}.")
     return pd.DataFrame([dict(zip(columns, values))], columns=columns)
 
 

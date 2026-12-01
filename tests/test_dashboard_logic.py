@@ -8,6 +8,7 @@ import pytest
 
 from student_performance.dashboard_logic import (
     build_prediction_frame,
+    cohort_filter_defaults,
     filter_subject_data,
     grade_distribution,
     load_artifact_manifest,
@@ -17,6 +18,7 @@ from student_performance.dashboard_logic import (
     prediction_feature_columns,
     association_summary,
     load_validated_subject_data,
+    load_model_artifact,
 )
 
 
@@ -172,3 +174,40 @@ def test_prediction_rejects_artifact_with_mismatched_feature_names() -> None:
     model.feature_names_in_ = np.asarray(["studytime", "school"])
     with pytest.raises(ValueError, match="feature names"):
         predict_single_grade(model, frame, ("school", "studytime"))
+
+
+@pytest.mark.parametrize("factor", ["studytime", "failures", "Medu", "Fedu", "absences"])
+def test_association_groups_follow_recorded_order_not_first_row_order(factor) -> None:
+    source = _cohort().iloc[[3, 1, 2, 0]]
+    summary = association_summary(source, factor)
+    if factor == "absences":
+        assert summary.category.astype(str).tolist() == ["0", "1", "4–5", "11+"]
+    else:
+        assert [int(label.split(" ·")[0]) for label in summary.category] == sorted(source[factor].unique())
+    assert summary.n.sum() == len(source)
+
+
+def test_filter_defaults_cover_the_complete_subject_and_do_not_mutate_it() -> None:
+    source = _cohort()
+    before = source.copy(deep=True)
+    defaults = cohort_filter_defaults(source)
+    pd.testing.assert_frame_equal(filter_subject_data(source, **defaults), source)
+    defaults["schools"].clear()
+    assert cohort_filter_defaults(source)["schools"] == ["GP", "MS"]
+    pd.testing.assert_frame_equal(source, before)
+    with pytest.raises(ValueError, match="non-empty"):
+        cohort_filter_defaults(source.iloc[:0])
+
+
+@pytest.mark.parametrize(("field", "value"), [("school", "unknown"), ("age", 100),
+    ("studytime", np.inf), ("failures", .5), ("Medu", None), ("age", True)])
+def test_prediction_rejects_invalid_source_field_values(field, value) -> None:
+    with pytest.raises(ValueError):
+        build_prediction_frame({field: value}, (field,))
+
+
+def test_corrupt_saved_artifact_has_an_actionable_error(tmp_path) -> None:
+    path = tmp_path / "broken.joblib"
+    path.write_bytes(b"")
+    with pytest.raises(ValueError, match="trusted compatible local artifact"):
+        load_model_artifact(path)
