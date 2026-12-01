@@ -7,14 +7,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-import matplotlib
-
-matplotlib.use("Agg")
-
-import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
-import seaborn as sns
 from scipy.stats import kruskal, mannwhitneyu, spearmanr
 
 from student_performance.validation import validate_dataframe
@@ -60,7 +54,6 @@ FACTOR_LABELS = {
     "internet": "Internet access",
     "romantic": "Romantic relationship",
 }
-SUBJECT_COLORS = {"Mathematics": "#0072B2", "Portuguese": "#D55E00"}
 
 
 @dataclass(frozen=True)
@@ -383,30 +376,6 @@ def analyze_g3_associations(
     return associations, group_summary
 
 
-def _save_figure(figure: plt.Figure, path: Path) -> Path:
-    figure.savefig(path, dpi=300, bbox_inches="tight", facecolor="white")
-    plt.close(figure)
-    return path
-
-
-def _association_label(
-    associations: pd.DataFrame, subject: str, factor: str
-) -> str:
-    if associations.empty:
-        return ""
-    match = associations.loc[
-        (associations["subject"] == subject) & (associations["factor"] == factor)
-    ]
-    if match.empty:
-        return ""
-    row = match.iloc[0]
-    if not np.isfinite(row["q_value"]):
-        return "not testable"
-    if row["method"] == "Spearman rank correlation":
-        return f"rho={row['effect_size']:.2f}, q={row['q_value']:.3g}"
-    return f"q={row['q_value']:.3g}"
-
-
 def create_eda_figures(
     subject_frames: Mapping[str, pd.DataFrame],
     output_directory: str | Path,
@@ -414,221 +383,29 @@ def create_eda_figures(
     grade_distribution: pd.DataFrame | None = None,
     associations: pd.DataFrame | None = None,
 ) -> tuple[Path, ...]:
-    """Create publication-ready plots with subject data shown in separate panels."""
-    _check_subject_frames(
-        subject_frames,
-        ("G1", "G2", "G3", *ORDINAL_FACTORS, *CATEGORICAL_FACTORS),
-    )
-    figures_directory = Path(output_directory)
-    figures_directory.mkdir(parents=True, exist_ok=True)
-    sns.set_theme(style="whitegrid", context="notebook", font_scale=0.9)
-    subjects = list(subject_frames)
-    outputs: list[Path] = []
-    if associations is None:
-        associations, _ = analyze_g3_associations(subject_frames)
+    """Validate research inputs, then draw subject-specific descriptive figures."""
+    from student_performance.static_plots import plot_eda_figures
 
+    _check_subject_frames(
+        subject_frames, ("G1", "G2", "G3", *ORDINAL_FACTORS, *CATEGORICAL_FACTORS),
+    )
+    for subject, frame in subject_frames.items():
+        for grade in GRADE_COLUMNS:
+            _validated_grade_values(frame[grade], subject=subject, grade=grade)
+        for factor in (*ORDINAL_FACTORS, *CATEGORICAL_FACTORS):
+            pair = frame[[factor, "G3"]].dropna()
+            if pair.empty:
+                raise ValueError(f"{subject} {factor} has no complete observations to plot.")
+            if factor in ORDINAL_FACTORS and (
+                not pd.api.types.is_numeric_dtype(pair[factor])
+                or not np.isfinite(pair[factor].to_numpy(dtype=float)).all()
+            ):
+                raise ValueError(f"{subject} {factor} must contain finite numeric values.")
     if grade_distribution is None:
         _, grade_distribution = summarize_grades(subject_frames)
-    figure, axes = plt.subplots(
-        len(subjects), 3, figsize=(13.0, 3.7 * len(subjects)),
-        sharex=True, sharey=True, squeeze=False,
-    )
-    for row, subject in enumerate(subjects):
-        for column, grade in enumerate(GRADE_COLUMNS):
-            axis = axes[row, column]
-            subset = grade_distribution.loc[
-                (grade_distribution["subject"] == subject)
-                & (grade_distribution["grade"] == grade)
-            ]
-            axis.bar(
-                subset["score"],
-                subset["percent"],
-                width=0.86,
-                color=SUBJECT_COLORS.get(subject, "#0072B2"),
-                edgecolor="white",
-                linewidth=0.35,
-            )
-            axis.set_title(f"{subject}: {grade}", loc="left", fontweight="bold")
-            axis.set_xticks(range(0, 21, 2))
-            axis.set_xlim(-0.7, 20.7)
-            axis.set_ylim(bottom=0)
-            axis.grid(axis="y", alpha=0.25)
-            axis.grid(axis="x", visible=False)
-            if column == 0:
-                axis.set_ylabel("Students (%)")
-            if row == 1:
-                axis.set_xlabel("Grade (0–20)")
-    figure.suptitle("Grade distributions by subject and grading period", fontweight="bold")
-    figure.tight_layout(rect=(0, 0, 1, 0.95))
-    outputs.append(_save_figure(figure, figures_directory / "eda_grade_distributions.png"))
-
-    ordinal_labels = {
-        "studytime": "Weekly study time (category)",
-        "failures": "Past class failures",
-        "Medu": "Mother's education",
-        "Fedu": "Father's education",
-    }
-    ordinal_factors = ("studytime", "failures", "Medu", "Fedu")
-    figure, axes = plt.subplots(
-        len(ordinal_factors),
-        len(subjects),
-        figsize=(6.25 * len(subjects), 13.0),
-        sharey=True,
-        squeeze=False,
-    )
-    for column, subject in enumerate(subjects):
-        for row, factor in enumerate(ordinal_factors):
-            axis = axes[row, column]
-            dataframe = subject_frames[subject]
-            order = sorted(dataframe[factor].dropna().unique().tolist())
-            sns.boxplot(
-                data=dataframe,
-                x=factor,
-                y="G3",
-                order=order,
-                color=SUBJECT_COLORS.get(subject, "#0072B2"),
-                showfliers=False,
-                width=0.65,
-                linewidth=0.9,
-                ax=axis,
-            )
-            axis.set_title(
-                f"{ordinal_labels[factor]} ({_association_label(associations, subject, factor)})",
-                loc="left",
-                fontsize=9,
-                fontweight="bold",
-            )
-            axis.set_xlabel("Category code")
-            axis.set_ylim(-0.5, 20.5)
-            axis.set_yticks(range(0, 21, 5))
-            if column == 0:
-                axis.set_ylabel("Final grade G3 (0–20)")
-            else:
-                axis.set_ylabel("")
-    for column, subject in enumerate(subjects):
-        axes[0, column].set_title(
-            f"{subject} — {ordinal_labels['studytime']} "
-            f"({_association_label(associations, subject, 'studytime')})",
-            loc="left",
-            fontsize=9,
-            fontweight="bold",
-        )
-    figure.suptitle(
-        "Final grade distributions across ordinal student factors",
-        y=1.01,
-        fontweight="bold",
-    )
-    figure.text(
-        0.5,
-        0.005,
-        "Studytime: 1 <2 h, 2=2–5 h, 3=5–10 h, 4 >10 h; education: 0 none, 1 primary, "
-        "2 grades 5–9, 3 secondary, 4 higher. Boxplots omit plotted outliers; all records "
-        "remain included in the tests and summary tables.",
-        ha="center",
-        fontsize=8,
-    )
-    figure.tight_layout(rect=(0, 0.04, 1, 0.97))
-    outputs.append(
-        _save_figure(figure, figures_directory / "eda_ordinal_g3_associations.png")
-    )
-
-    figure, axes = plt.subplots(
-        1, len(subjects), figsize=(6.0 * len(subjects), 5.0), sharey=True, squeeze=False
-    )
-    for axis, subject in zip(axes.flat, subjects):
-        dataframe = subject_frames[subject]
-        sns.scatterplot(
-            data=dataframe,
-            x="absences",
-            y="G3",
-            alpha=0.18,
-            s=18,
-            color=SUBJECT_COLORS.get(subject, "#0072B2"),
-            edgecolor=None,
-            rasterized=True,
-            ax=axis,
-        )
-        medians = dataframe.groupby("absences", dropna=True)["G3"].agg(["median", "size"])
-        common = medians.loc[medians["size"] >= 5]
-        axis.plot(
-            common.index,
-            common["median"],
-            color="#222222",
-            marker="o",
-            markersize=3.5,
-            linewidth=1.2,
-            label="Median G3 where n ≥ 5",
-        )
-        absence_label = _association_label(associations, subject, "absences")
-        axis.set_title(
-            f"{subject} (n={len(dataframe)}; {absence_label})",
-            loc="left",
-            fontweight="bold",
-        )
-        axis.set_xlabel("Recorded absences")
-        axis.set_ylabel("Final grade G3 (0–20)")
-        axis.set_ylim(-0.5, 20.5)
-        axis.legend(frameon=False, fontsize=8)
-    figure.suptitle("Final grade and absences, shown separately by subject", fontweight="bold")
-    figure.tight_layout(rect=(0, 0, 1, 0.94))
-    outputs.append(_save_figure(figure, figures_directory / "eda_absences_g3_associations.png"))
-
-    for subject in subjects:
-        dataframe = subject_frames[subject]
-        figure, axes = plt.subplots(3, 4, figsize=(15.0, 9.2), sharey=True)
-        for axis, factor in zip(axes.flat, CATEGORICAL_FACTORS):
-            order = sorted(dataframe[factor].dropna().unique().tolist(), key=str)
-            sns.boxplot(
-                data=dataframe,
-                x=factor,
-                y="G3",
-                order=order,
-                color=SUBJECT_COLORS.get(subject, "#0072B2"),
-                showfliers=False,
-                width=0.65,
-                linewidth=0.8,
-                ax=axis,
-            )
-            counts = dataframe[factor].value_counts(dropna=True)
-            axis.set_xticks(range(len(order)))
-            axis.set_xticklabels(
-                [f"{level}\n(n={int(counts[level])})" for level in order], fontsize=7
-            )
-            axis.set_title(
-                f"{FACTOR_LABELS[factor]} ({_association_label(associations, subject, factor)})",
-                fontsize=8,
-                fontweight="bold",
-            )
-            axis.set_xlabel("")
-            axis.set_ylim(-0.5, 20.5)
-            axis.set_yticks(range(0, 21, 5))
-        for axis in axes[:, 0]:
-            axis.set_ylabel("Final grade G3 (0–20)")
-        for axis in axes[:, 1:].flat:
-            axis.set_ylabel("")
-        figure.suptitle(
-            f"Final grade by selected categorical factors — {subject}",
-            y=1.01,
-            fontweight="bold",
-        )
-        figure.text(
-            0.5,
-            0.005,
-            "Boxplots omit plotted outliers; category sample sizes are shown on the x-axis. "
-            "The two subjects are displayed in separate figures.",
-            ha="center",
-            fontsize=8,
-        )
-        figure.tight_layout(rect=(0, 0.035, 1, 0.97))
-        safe_subject = subject.lower()
-        outputs.append(
-            _save_figure(
-                figure,
-                figures_directory / f"eda_categorical_g3_{safe_subject}.png",
-            )
-        )
-
-    return tuple(outputs)
+    if associations is None:
+        associations, _ = analyze_g3_associations(subject_frames)
+    return plot_eda_figures(subject_frames, output_directory, grade_distribution, associations)
 
 
 def _markdown_table(headers: Sequence[str], rows: Sequence[Sequence[Any]]) -> str:
@@ -747,7 +524,7 @@ def render_statistical_analysis(associations: pd.DataFrame) -> str:
 
 ## Scope and audit
 
-This companion to [the EDA report](eda_report.md) addresses the CS133 criterion, **multiple appropriate tests with interpretation**. The audit reproduced all four existing EDA tables from the validated official UCI files, with no substantive numerical discrepancies. Existing observed statistics, raw p-values, BH adjustments, effect sizes, grade summaries, and figures are preserved. The improvement adds explicit hypotheses, assumptions, interpretations, and a BY sensitivity check of the same subject-by-factor hypotheses.
+This companion to [the EDA report](eda_report.md) addresses the CS133 criterion, **multiple appropriate tests with interpretation**. The audit reproduced all four existing EDA tables from the validated official UCI files, with no substantive numerical discrepancies. Existing observed statistics, raw p-values, BH adjustments, effect sizes, and grade summaries are preserved. Figure styling is documented in the [static visualization audit](static_visualization_audit.md). The statistical improvement adds explicit hypotheses, assumptions, interpretations, and a BY sensitivity check of the same subject-by-factor hypotheses.
 
 Mathematics has 395 records and Portuguese has 649, each with 33 columns, no missing cells, and no duplicate rows within that file; see [data validation](data_validation.md). Records may describe the same students across subjects. We analyze each file separately and neither pool records nor test a difference between subject populations. Matching the two subject sample sizes to unique student counts would be unjustified.
 
@@ -794,7 +571,7 @@ Rho is both statistic and effect for Spearman. U is the observed statistic for b
 
 This is exploratory observational analysis of two Portuguese secondary schools. Questionnaire error, selection into support or aspiration groups, and confounding by prior achievement, family circumstances, and school may explain associations. No covariate-adjusted or causal effects are estimated. Tests are not automatically valid for a national student population. Confidence intervals and permutation or cluster-aware inference remain possible extensions, not completed analyses.
 
-The [grade distributions](figures/eda_grade_distributions.png), [ordinal boxplots](figures/eda_ordinal_g3_associations.png), [absence scatterplots](figures/eda_absences_g3_associations.png), and categorical boxplots support interpretation. Boxplot outlier markers are hidden for readability, but the tests include all observations, including recorded zero grades; no zeros are reclassified as missing or deleted. These figures report the original BH values and are not relabeled as BY findings.
+The [grade distributions](figures/eda_grade_distributions.png), [ordinal boxplots](figures/eda_ordinal_g3_associations.png), [absence scatterplots](figures/eda_absences_g3_associations.png), and categorical boxplots support interpretation. Boxplots display outlier markers; the tests include all observations, including recorded zero grades. No zeros are reclassified as missing or deleted. These figures report the original BH values and are not relabeled as BY findings.
 
 Run `./.venv/bin/python scripts/run_eda.py` after the documented [dataset setup](../README.md#installation-and-dataset-setup) to regenerate the EDA tables, figures, and both reports. Research calculations read only the official CSVs; small deterministic fixtures in automated tests exercise software behavior and are never substituted into research reports. Raw files are never overwritten. This analysis does not train models or modify the dashboard, model evaluation results, or presentation.
 """
@@ -889,12 +666,56 @@ The analysis reads `student-mat.csv` and `student-por.csv` from `data/raw/` with
 ## Figures and tables
 
 - [Grade distributions by subject and period](figures/eda_grade_distributions.png)
-- [Ordinal factors and G3 distributions](figures/eda_ordinal_g3_associations.png)
+- [Study time, past failures, and G3 distributions](figures/eda_ordinal_g3_associations.png)
 - [Absences and G3 by subject](figures/eda_absences_g3_associations.png)
+- [Parental education: median and middle 50% of G3](figures/eda_parental_education.png)
+- [Existing Spearman rank associations with G3](figures/eda_rank_correlations.png)
 - [Categorical factors and G3 — Mathematics](figures/eda_categorical_g3_mathematics.png)
 - [Categorical factors and G3 — Portuguese](figures/eda_categorical_g3_portuguese.png)
 
 The score-level frequency table is `tables/eda_grade_distribution.csv`; descriptive statistics are in `tables/eda_grade_summary.csv`. Association tests and category-level summaries are in `tables/eda_g3_associations.csv` and `tables/eda_categorical_group_summary.csv`.
+
+## Five complementary views and their interpretation
+
+These five primary figures address different questions: the grade distribution, within-category spread, joint absence/grade frequency, parental-category medians and spread, and the direction/size of rank associations. [The complete visualization inventory](static_visualization_audit.md) records titles, axes, units, legends, sources, accessibility changes, and the four model diagnostics. Subjects stay separate throughout; none of these panels is a test between independent student populations.
+
+### 1. Where do recorded grades fall?
+
+![Grade distributions for G1, G2, and G3 in separate Mathematics and Portuguese panels; integer-score bars show percentages within each subject-period.](figures/eda_grade_distributions.png)
+
+G3 has median 11 in Mathematics and 12 in Portuguese; the Mathematics G3 distribution is more dispersed (SD 4.58 versus 3.23). Zero grades are retained. Percentages allow the shapes to be read despite unequal file sizes; these descriptive differences do not establish a population difference or student improvement across periods.
+
+### 2. How do study time and past failures relate to final grades?
+
+![Study-time and past-failure boxplots, with named weekly-hour categories, group counts, visible outliers, and the original Spearman rho and BH q-values.](figures/eda_ordinal_g3_associations.png)
+
+The boxes show Q1–Q3, black lines mark medians, and whiskers reach the most extreme observations within 1.5 IQR of the box; circles mark more extreme recorded values. Higher study-time categories accompany higher grade ranks, with the Portuguese comparison below the BH threshold and Mathematics above it. More past failures accompany lower grade ranks in both files. Group sizes are unequal, category spacing is not a measured hour difference, and neither pattern establishes causation.
+
+### 3. What is the joint pattern of absences and G3?
+
+![Count-scaled absence-versus-G3 bubbles on shared axes; bubble area indicates repeated pairs, and separate hollow diamonds show medians only where at least five records share an absence count.](figures/eda_absences_g3_associations.png)
+
+Mathematics has little overall monotonic association (rho 0.018); Portuguese has a weak negative association (rho −0.159). Bubble area makes duplicate coordinates visible without jittering or altering values. The diamonds are descriptive medians, not a fitted trend or confidence interval; the sparse long tail and zero-grade records caution against interpreting one correlation as the whole relationship.
+
+### 4. How do grade medians and spread vary with parental education?
+
+![Mother's and father's education shown separately by subject; named categories include counts, median points, and Q1–Q3 whiskers rather than confidence intervals.](figures/eda_parental_education.png)
+
+The existing parental-education rank associations are positive in both files: maternal rho 0.225/0.284 and paternal rho 0.170/0.235 for Mathematics/Portuguese. Category medians need not rise at every level. The no-schooling groups are particularly small (Mathematics maternal n=3 and paternal n=2); their medians should not be generalized. Whiskers describe the middle half of grades, not uncertainty about a population median. The figures do not measure an effect of changing a parent's education.
+
+### 5. Which existing rank associations are positive, negative, or near zero?
+
+![Spearman coefficient plots on a full minus-one-to-one scale: past failures are negative, parental education is positive, and Mathematics absences are near zero; hollow symbols mark BH q-values not below 0.05.](figures/eda_rank_correlations.png)
+
+Past failures have the largest absolute rho among these five factors in each subject. Numeric labels and filled/hollow symbols distinguish effect direction and size from the BH threshold; no confidence intervals are implied. The plot reuses the ten existing correlations and their adjustment across the complete 34-test family. Similar directions are not independent replication, and differing thresholds are not a test that the subjects' correlations differ.
+
+A coefficient plot is more suitable here than a heatmap of all fields: school, address, and other nominal labels have no meaningful numeric distances, while the parental/study codes are ordinal. The selected Spearman measures respect ordering, omit arbitrary nominal encodings, and focus on the stated G3 questions without adding new tests or presenting later grades as early predictors.
+
+### Supporting categorical comparisons
+
+The [Mathematics category panels](figures/eda_categorical_g3_mathematics.png) show, for example, G3 medians 8 versus 11 for `higher=no/yes`. School-support recipients have a lower descriptive median, which may reflect selection into support rather than harm from support. The Mathematics address BH finding is not retained by the BY sensitivity check; the labels continue to show the original BH adjustment.
+
+The [Portuguese category panels](figures/eda_categorical_g3_portuguese.png) show G3 medians 10 versus 12 for `higher=no/yes`, and 13 versus 11 for schools GP/MS. Distributions overlap and many comparisons do not meet the adjusted threshold. Each file shows all twelve selected factors, with counts and decoded labels; neither the boxplots nor Mann–Whitney results establish a causal median shift. The existing [statistical analysis](statistical_analysis.md) explains the hypotheses and limitations.
 
 ## Sample sizes and descriptive grade statistics
 

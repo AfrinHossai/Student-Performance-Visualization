@@ -14,12 +14,56 @@ The analysis reads `student-mat.csv` and `student-por.csv` from `data/raw/` with
 ## Figures and tables
 
 - [Grade distributions by subject and period](figures/eda_grade_distributions.png)
-- [Ordinal factors and G3 distributions](figures/eda_ordinal_g3_associations.png)
+- [Study time, past failures, and G3 distributions](figures/eda_ordinal_g3_associations.png)
 - [Absences and G3 by subject](figures/eda_absences_g3_associations.png)
+- [Parental education: median and middle 50% of G3](figures/eda_parental_education.png)
+- [Existing Spearman rank associations with G3](figures/eda_rank_correlations.png)
 - [Categorical factors and G3 — Mathematics](figures/eda_categorical_g3_mathematics.png)
 - [Categorical factors and G3 — Portuguese](figures/eda_categorical_g3_portuguese.png)
 
 The score-level frequency table is `tables/eda_grade_distribution.csv`; descriptive statistics are in `tables/eda_grade_summary.csv`. Association tests and category-level summaries are in `tables/eda_g3_associations.csv` and `tables/eda_categorical_group_summary.csv`.
+
+## Five complementary views and their interpretation
+
+These five primary figures address different questions: the grade distribution, within-category spread, joint absence/grade frequency, parental-category medians and spread, and the direction/size of rank associations. [The complete visualization inventory](static_visualization_audit.md) records titles, axes, units, legends, sources, accessibility changes, and the four model diagnostics. Subjects stay separate throughout; none of these panels is a test between independent student populations.
+
+### 1. Where do recorded grades fall?
+
+![Grade distributions for G1, G2, and G3 in separate Mathematics and Portuguese panels; integer-score bars show percentages within each subject-period.](figures/eda_grade_distributions.png)
+
+G3 has median 11 in Mathematics and 12 in Portuguese; the Mathematics G3 distribution is more dispersed (SD 4.58 versus 3.23). Zero grades are retained. Percentages allow the shapes to be read despite unequal file sizes; these descriptive differences do not establish a population difference or student improvement across periods.
+
+### 2. How do study time and past failures relate to final grades?
+
+![Study-time and past-failure boxplots, with named weekly-hour categories, group counts, visible outliers, and the original Spearman rho and BH q-values.](figures/eda_ordinal_g3_associations.png)
+
+The boxes show Q1–Q3, black lines mark medians, and whiskers reach the most extreme observations within 1.5 IQR of the box; circles mark more extreme recorded values. Higher study-time categories accompany higher grade ranks, with the Portuguese comparison below the BH threshold and Mathematics above it. More past failures accompany lower grade ranks in both files. Group sizes are unequal, category spacing is not a measured hour difference, and neither pattern establishes causation.
+
+### 3. What is the joint pattern of absences and G3?
+
+![Count-scaled absence-versus-G3 bubbles on shared axes; bubble area indicates repeated pairs, and separate hollow diamonds show medians only where at least five records share an absence count.](figures/eda_absences_g3_associations.png)
+
+Mathematics has little overall monotonic association (rho 0.018); Portuguese has a weak negative association (rho −0.159). Bubble area makes duplicate coordinates visible without jittering or altering values. The diamonds are descriptive medians, not a fitted trend or confidence interval; the sparse long tail and zero-grade records caution against interpreting one correlation as the whole relationship.
+
+### 4. How do grade medians and spread vary with parental education?
+
+![Mother's and father's education shown separately by subject; named categories include counts, median points, and Q1–Q3 whiskers rather than confidence intervals.](figures/eda_parental_education.png)
+
+The existing parental-education rank associations are positive in both files: maternal rho 0.225/0.284 and paternal rho 0.170/0.235 for Mathematics/Portuguese. Category medians need not rise at every level. The no-schooling groups are particularly small (Mathematics maternal n=3 and paternal n=2); their medians should not be generalized. Whiskers describe the middle half of grades, not uncertainty about a population median. The figures do not measure an effect of changing a parent's education.
+
+### 5. Which existing rank associations are positive, negative, or near zero?
+
+![Spearman coefficient plots on a full minus-one-to-one scale: past failures are negative, parental education is positive, and Mathematics absences are near zero; hollow symbols mark BH q-values not below 0.05.](figures/eda_rank_correlations.png)
+
+Past failures have the largest absolute rho among these five factors in each subject. Numeric labels and filled/hollow symbols distinguish effect direction and size from the BH threshold; no confidence intervals are implied. The plot reuses the ten existing correlations and their adjustment across the complete 34-test family. Similar directions are not independent replication, and differing thresholds are not a test that the subjects' correlations differ.
+
+A coefficient plot is more suitable here than a heatmap of all fields: school, address, and other nominal labels have no meaningful numeric distances, while the parental/study codes are ordinal. The selected Spearman measures respect ordering, omit arbitrary nominal encodings, and focus on the stated G3 questions without adding new tests or presenting later grades as early predictors.
+
+### Supporting categorical comparisons
+
+The [Mathematics category panels](figures/eda_categorical_g3_mathematics.png) show, for example, G3 medians 8 versus 11 for `higher=no/yes`. School-support recipients have a lower descriptive median, which may reflect selection into support rather than harm from support. The Mathematics address BH finding is not retained by the BY sensitivity check; the labels continue to show the original BH adjustment.
+
+The [Portuguese category panels](figures/eda_categorical_g3_portuguese.png) show G3 medians 10 versus 12 for `higher=no/yes`, and 13 versus 11 for schools GP/MS. Distributions overlap and many comparisons do not meet the adjusted threshold. Each file shows all twelve selected factors, with counts and decoded labels; neither the boxplots nor Mann–Whitney results establish a causal median shift. The existing [statistical analysis](statistical_analysis.md) explains the hypotheses and limitations.
 
 ## Sample sizes and descriptive grade statistics
 

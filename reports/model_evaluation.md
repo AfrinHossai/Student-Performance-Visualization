@@ -48,7 +48,11 @@ The Random Forest selected `max_depth=12, max_features='sqrt', min_samples_leaf=
 
 ![Mathematics held-out actual vs predicted](figures/model_mathematics_actual_vs_predicted.png)
 
+The three model panels share grade-point scales, with the full 0–20 target range and padding for boundary points. The dashed diagonal represents perfect predictions. The baseline is horizontal because it predicts one training mean; fitted predictions concentrate in a narrower range than the observed grades, with substantial errors at the extremes. Panels contain the same held-out records and provide descriptive diagnostics, not independent samples or calibrated prediction intervals.
+
 ![Mathematics held-out residuals](figures/model_mathematics_residuals.png)
+
+Residuals are actual minus predicted in grade points: negative values mean overprediction. The previous fixed ±10.5 view would hide 5 model–record points on this holdout; the corrected symmetric data-aware limits display all residuals without changing predictions or scores. Large errors remain visible, including overprediction of some zero-grade records. The two subject files may share students; these diagnostics do not establish external validity. See the [static visualization inventory](static_visualization_audit.md) for sources, axes, and review notes.
 
 Top Random Forest permutation importance on the test set (importance is the mean increase in MAE after shuffling a source feature; negative values indicate the shuffled feature happened to score better):
 
@@ -85,7 +89,11 @@ The Random Forest selected `max_depth=12, max_features='sqrt', min_samples_leaf=
 
 ![Portuguese held-out actual vs predicted](figures/model_portuguese_actual_vs_predicted.png)
 
+The three model panels share grade-point scales, with the full 0–20 target range and padding for boundary points. The dashed diagonal represents perfect predictions. The baseline is horizontal because it predicts one training mean; fitted predictions concentrate in a narrower range than the observed grades, with substantial errors at the extremes. Panels contain the same held-out records and provide descriptive diagnostics, not independent samples or calibrated prediction intervals.
+
 ![Portuguese held-out residuals](figures/model_portuguese_residuals.png)
+
+Residuals are actual minus predicted in grade points: negative values mean overprediction. The previous fixed ±10.5 view would hide 4 model–record points on this holdout; the corrected symmetric data-aware limits display all residuals without changing predictions or scores. Large errors remain visible, including overprediction of some zero-grade records. The two subject files may share students; these diagnostics do not establish external validity. See the [static visualization inventory](static_visualization_audit.md) for sources, axes, and review notes.
 
 Top Random Forest permutation importance on the test set (importance is the mean increase in MAE after shuffling a source feature; negative values indicate the shuffled feature happened to score better):
 

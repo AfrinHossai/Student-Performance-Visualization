@@ -31,7 +31,7 @@ The official UCI Student Performance dataset contains academic, demographic, soc
 
 I plan to analyze the Student Performance dataset using Python libraries such as pandas, NumPy, Matplotlib, Seaborn, and Plotly. First, I will perform exploratory data analysis (EDA) to understand the distribution of final grades and investigate relationships between academic performance and factors such as study time, absences, parental education, and previous grades. I will calculate descriptive statistics, examine correlations, and perform at least one appropriate statistical hypothesis test to determine whether meaningful differences exist between student groups.
 
-I will create at least five static visualizations, including a histogram of final grades, a box plot comparing grades across study-time groups, a scatter plot showing absences versus final grades, a bar chart comparing performance across parental education levels, and a correlation heatmap. Each visualization will include clear labels, accessible colors, and an explanation of the chart choice and its potential limitations.
+The [EDA report](reports/eda_report.md#five-complementary-views-and-their-interpretation) provides five complementary static views: integer-grade frequency bars, study-time/past-failure boxplots, count-scaled absence/grade bubbles, parental-education median/IQR plots, and Spearman coefficient plots. Two categorical-panel figures and four held-out model diagnostics provide supporting detail. A coefficient plot avoids assigning arbitrary numeric distances to nominal categories in a mixed-variable heatmap. Each view has an explanation of its findings and limitations.
 
 I will also develop interactive visualizations using Plotly and Streamlit so users can filter student groups and explore patterns dynamically.
 
@@ -56,6 +56,12 @@ The [bias and ethics report](reports/bias_ethics.md) documents the historical tw
 Raw datasets and fitted models stay local and excluded from Git. Do not enter identifiable student information, republish student-level predictions, or share tiny-cohort results; use fictional composite demo inputs. A hosted app requires a separate privacy and access review. Overview includes concise guidance and a download of the full report.
 
 To reproduce the subgroup audit using **existing** compatible local models, run `./.venv/bin/python scripts/run_bias_audit.py`. It verifies the original overall metrics, performs inference without fitting, and exports only aggregate summaries and file hashes. Missing or mismatched artifacts cause it to stop. See the report for the reconstruction limits and reporting thresholds.
+
+### Static Visualization Review
+
+The [static visualization inventory and audit](reports/static_visualization_audit.md) documents all eleven PNGs, source data, analytical questions, titles, axes, units, legends, and interpretations. Figures use readable text, subject labels, group counts, consistent scales, and visible extreme observations. Model panels distinguish estimators with labels and marker shapes as well as color. The residual plots include every error; they no longer truncate the largest overpredictions. Subject files may share students and are never presented as independent populations.
+
+To redraw figures using the official local datasets and **existing** compatible saved models, run `./.venv/bin/python scripts/render_static_figures.py`. The command verifies the original EDA tables and held-out model metrics before replacing figures, and does not train models or write student-level predictions. Use `--output-dir /tmp/student-figures` to review a separate output folder. Keep the original metrics and tables alongside images for accessible numeric detail.
 
 ## Installation and Dataset Setup
 

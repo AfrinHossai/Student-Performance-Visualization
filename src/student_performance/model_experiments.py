@@ -3,21 +3,11 @@
 from __future__ import annotations
 
 import json
-import os
 from importlib.metadata import version
 from pathlib import Path
 from typing import Any
 
-os.environ.setdefault("MPLCONFIGDIR", str(Path(__file__).resolve().parents[2] / ".cache" / "matplotlib"))
-
-import matplotlib
-
-matplotlib.use("Agg")
-
-import matplotlib.pyplot as plt
-import numpy as np
 import pandas as pd
-import seaborn as sns
 
 from student_performance.modeling import MODEL_ORDER, SubjectModelResult, train_subject_models
 from student_performance.validation import validate_dataframe
@@ -27,12 +17,6 @@ SUBJECT_FILES = {
     "Mathematics": "student-mat.csv",
     "Portuguese": "student-por.csv",
 }
-MODEL_COLORS = {
-    "Dummy baseline": "#6B7280",
-    "Linear Regression": "#0072B2",
-    "Random Forest": "#D55E00",
-}
-
 
 def load_validated_subject_datasets(data_directory: str | Path) -> dict[str, pd.DataFrame]:
     """Read and validate the two raw files independently; never join subjects."""
@@ -57,61 +41,10 @@ def load_validated_subject_datasets(data_directory: str | Path) -> dict[str, pd.
 
 
 def _make_model_figures(predictions: pd.DataFrame, output_directory: Path, subject: str) -> tuple[Path, Path]:
-    """Plot held-out predictions and residuals for all models on the same split."""
-    subject_slug = subject.lower().replace(" ", "_")
-    sns.set_theme(style="whitegrid", context="notebook", font_scale=0.92)
-    all_values = np.concatenate(
-        [predictions["actual"].to_numpy(dtype=float), predictions["predicted"].to_numpy(dtype=float)]
-    )
-    lower = float(np.floor(np.nanmin(all_values)))
-    upper = float(np.ceil(np.nanmax(all_values)))
-    if lower == upper:
-        lower, upper = lower - 1.0, upper + 1.0
+    """Draw diagnostics from existing predictions without fitting or altering models."""
+    from student_performance.static_plots import create_model_figures
 
-    actual_path = output_directory / f"model_{subject_slug}_actual_vs_predicted.png"
-    residual_path = output_directory / f"model_{subject_slug}_residuals.png"
-
-    figure, axis = plt.subplots(figsize=(6.8, 5.8))
-    for model_name in MODEL_ORDER:
-        subset = predictions.loc[predictions["model"] == model_name]
-        axis.scatter(
-            subset["actual"], subset["predicted"], label=model_name,
-            color=MODEL_COLORS[model_name], alpha=0.52, s=30,
-            edgecolors="white", linewidths=0.25,
-        )
-    axis.plot([lower, upper], [lower, upper], color="#111827", linestyle="--", linewidth=1.2)
-    axis.set(xlim=(lower, upper), ylim=(lower, upper), xlabel="Actual G3", ylabel="Predicted G3")
-    axis.set_title(f"{subject}: actual vs. predicted G3", loc="left", fontweight="bold")
-    axis.set_aspect("equal", adjustable="box")
-    axis.grid(alpha=0.22)
-    axis.legend(frameon=True, fontsize=8, loc="best")
-    figure.text(
-        0.5, 0.005,
-        "Same subject-specific 20% holdout for each model; grade fields and cumulative absences excluded.",
-        ha="center", fontsize=8,
-    )
-    figure.tight_layout(rect=(0, 0.035, 1, 1))
-    figure.savefig(actual_path, dpi=300, bbox_inches="tight", facecolor="white")
-    plt.close(figure)
-
-    figure, axis = plt.subplots(figsize=(6.8, 5.8))
-    for model_name in MODEL_ORDER:
-        subset = predictions.loc[predictions["model"] == model_name]
-        axis.scatter(
-            subset["predicted"], subset["residual"], label=model_name,
-            color=MODEL_COLORS[model_name], alpha=0.52, s=30,
-            edgecolors="white", linewidths=0.25,
-        )
-    axis.axhline(0, color="#111827", linestyle="--", linewidth=1.2)
-    axis.set(xlim=(lower, upper), ylim=(-10.5, 10.5), xlabel="Predicted G3", ylabel="Residual (actual − predicted)")
-    axis.set_title(f"{subject}: held-out residuals", loc="left", fontweight="bold")
-    axis.grid(alpha=0.22)
-    axis.legend(frameon=True, fontsize=8, loc="best")
-    figure.tight_layout()
-    figure.savefig(residual_path, dpi=300, bbox_inches="tight", facecolor="white")
-    plt.close(figure)
-
-    return actual_path, residual_path
+    return create_model_figures(predictions, output_directory, subject)
 
 
 def _markdown_table(dataframe: pd.DataFrame, *, float_format: str = ".3f") -> str:
@@ -171,6 +104,7 @@ def _write_model_report(
         ).head(5)[["feature", "coefficient"]].copy()
         coefficient_table["coefficient"] = coefficient_table["coefficient"].map(lambda value: _fmt(float(value)))
         figures = figure_paths[subject]
+        formerly_hidden = int((result.predictions["residual"].abs() > 10.5).sum())
         result_sections.append(
             f"""### {subject} (n={result.train_size + result.test_size}; train n={result.train_size}; test n={result.test_size})
 
@@ -182,7 +116,11 @@ The Random Forest selected `{cv_params}` using 5-fold training-only cross-valida
 
 ![{subject} held-out actual vs predicted](figures/{figures[0].name})
 
+The three model panels share grade-point scales, with the full 0–20 target range and padding for boundary points. The dashed diagonal represents perfect predictions. The baseline is horizontal because it predicts one training mean; fitted predictions concentrate in a narrower range than the observed grades, with substantial errors at the extremes. Panels contain the same held-out records and provide descriptive diagnostics, not independent samples or calibrated prediction intervals.
+
 ![{subject} held-out residuals](figures/{figures[1].name})
+
+Residuals are actual minus predicted in grade points: negative values mean overprediction. The previous fixed ±10.5 view would hide {formerly_hidden} model–record points on this holdout; the corrected symmetric data-aware limits display all residuals without changing predictions or scores. Large errors remain visible, including overprediction of some zero-grade records. The two subject files may share students; these diagnostics do not establish external validity. See the [static visualization inventory](static_visualization_audit.md) for sources, axes, and review notes.
 
 Top Random Forest permutation importance on the test set (importance is the mean increase in MAE after shuffling a source feature; negative values indicate the shuffled feature happened to score better):
 
