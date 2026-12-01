@@ -51,6 +51,8 @@ def main() -> int:
         f"{len(significant)} of {len(artifacts.associations)} tests"
     )
     print(f"Report: {artifacts.report_path.relative_to(PROJECT_ROOT)}")
+    if artifacts.statistical_report_path is not None:
+        print(f"Statistical analysis: {artifacts.statistical_report_path.relative_to(PROJECT_ROOT)}")
     print("Figures:")
     for path in artifacts.figures:
         print(f"  {path.relative_to(PROJECT_ROOT)}")

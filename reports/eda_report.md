@@ -24,7 +24,7 @@ The score-level frequency table is `tables/eda_grade_distribution.csv`; descript
 ## Sample sizes and descriptive grade statistics
 
 | Subject | Records |
-| --- | ---: |
+| --- | --- |
 | Mathematics | 395 |
 | Portuguese | 649 |
 
@@ -41,7 +41,7 @@ The table reports sample standard deviation. Grade summaries and score-by-score 
 
 ## Associations with final grade G3
 
-Spearman rank correlations were used for ordinal/numeric factors (`studytime`, `absences`, `failures`, `Medu`, and `Fedu`). The selected categorical factors each had two observed groups and were compared with two-sided Mann–Whitney U tests. The reusable function uses Kruskal–Wallis tests for multi-level categorical inputs. Effect sizes are reported as Spearman rho, rank-biserial r, or epsilon-squared. Benjamini–Hochberg q-values adjust across all 34 subject-by-factor tests; q < 0.05 defines the highlighted results below. These are associations and do not establish causal effects.
+Spearman rank correlations were used for ordinal/numeric factors (`studytime`, `absences`, `failures`, `Medu`, and `Fedu`). The selected categorical factors each had two observed groups and were compared with two-sided Mann–Whitney U tests. These official data use two statistical methods; the reusable Kruskal–Wallis branch for multi-level categorical inputs was not needed. Effect sizes are Spearman rho and signed rank-biserial r. Benjamini–Hochberg q-values adjust across all 34 testable subject-by-factor comparisons; q < 0.05 defines the highlighted results below. These are associations and do not establish causal effects.
 
 | Subject | Factor | Test | n | Effect size | Observed groups | q-value |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -64,11 +64,31 @@ Spearman rank correlations were used for ordinal/numeric factors (`studytime`, `
 
 All test results and category-level G3 summaries are in `reports/tables/eda_g3_associations.csv` and `reports/tables/eda_categorical_group_summary.csv`.
 
+## Statistical analysis for a CS133 presentation
+
+**Why these tests?** Study time and parental education are ordered codes, absences and failures are counts, and grades are bounded with ties. Spearman asks whether higher factor ranks tend to occur with higher or lower G3 ranks; its null is rho = 0. Mann–Whitney asks whether the two recorded category groups have the same G3 distribution. Both are two-sided and avoid requiring normally distributed grades. Each comparison is within one subject. Neither test compares Mathematics students against Portuguese students as independent populations.
+
+**How to read the numbers.** Rho shows direction and strength of monotonic association, not a percentage change in grades. Rank-biserial r = 2U/(n1 × n2) − 1 compares group 1 with group 2 in the displayed order: negative favors group 2, positive favors group 1. Medians describe the groups; U is not solely a test of medians unless their distribution shapes are comparable. P-values are evidence under assumptions, not probabilities that a null hypothesis is true; q-values adjust for the many comparisons. An adjusted result does not establish a cause or an important practical effect.
+
+- **Past class failures.** Mathematics: rho=-0.361, p=1.282e-13, BH q=1.435e-12 (below 0.05); Portuguese: rho=-0.448, p=2.047e-33, BH q=6.961e-32 (below 0.05). A negative rho means more past failures went with lower final grades; it does not mean failures caused the difference.
+
+- **Weekly study time.** Mathematics: rho=0.105, p=0.03667, BH q=0.06279 (not below 0.05); Portuguese: rho=0.275, p=1.061e-12, BH q=6.01e-12 (below 0.05). Positive rho means higher study-time categories went with higher grade ranks in these records. The categories are not exact hours. A result below the threshold in one subject and above it in another is not a test of a difference between subjects.
+
+- **School absences.** Mathematics: rho=0.018, p=0.7254, BH q=0.7473 (not below 0.05); Portuguese: rho=-0.159, p=4.992e-05, BH q=0.0001697 (below 0.05). A rho close to zero means little overall monotonic association; it does not rule out a curved relationship or differences in subgroups. All recorded zero grades remain included.
+
+- **Higher education aspiration.** Mathematics: no median 8.0 (n=20) vs yes median 11.0 (n=375), U=2054.5, rank-biserial r=-0.452, p=0.000623, BH q=0.001652 (below 0.05); Portuguese: no median 10.0 (n=69) vs yes median 12.0 (n=580), U=6856.5, rank-biserial r=-0.657, p=2.447e-19, BH q=4.161e-18 (below 0.05). The medians describe the groups; U compares their grade distributions. Aspiration was not randomly assigned, so this does not show that changing aspiration raises grades.
+
+- **School support.** Mathematics: no median 11.0 (n=344) vs yes median 10.0 (n=51), U=11037, rank-biserial r=0.258, p=0.002802, BH q=0.006352 (below 0.05); Portuguese: no median 12.0 (n=581) vs yes median 11.0 (n=68), U=22988, rank-biserial r=0.164, p=0.02611, BH q=0.05221 (not below 0.05). Support may be directed toward students already struggling. A lower grade in the support group cannot establish that support is harmful.
+
+**Dependence and sensitivity.** Of 34 testable comparisons, 16 have BH q < 0.05 and 15 have BY q < 0.05. The BH findings that do not meet the BY threshold are: Mathematics / Home address (BH q=0.03774; BY q=0.1554). The original BH results and figure labels are retained. BY checks sensitivity to dependence among tests; it does not resolve confounding, school clustering, or approximate individual p-values. BH's usual FDR guarantee requires independence or suitable positive dependence among tests, which is not established here. The supplemental BY adjustment allows arbitrary dependence among valid p-values. See [the statistical analysis companion](statistical_analysis.md) for all observed statistics, raw p-values, both adjustments, effect sizes, hypotheses, and assumptions.
+
+**What remains uncertain?** Individual tests assume independent observations within each subject, although students share schools and possibly classrooms. The files may overlap in students, so matching directions are not independent replication. Spearman p-values are approximate, particularly for Mathematics (n=395), below SciPy's greater-than-500 guidance. A result above the adjusted threshold is not proof of no association. There are no confidence intervals, permutation calibration, or controls for confounding in this EDA. [SciPy documents the Spearman approximation](https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats.spearmanr.html).
+
 ## Missing data and target leakage
 
 The validated raw files contain no missing cells. The analysis uses pairwise complete observations for each association and does not impute values. Any incomplete inputs passed to the reusable functions are handled by dropping missing values per calculation; each table records the resulting sample size or missing count.
 
-`G1` and `G2` are summarized as grades only; they are not used as predictors, and no predictive model was trained. UCI notes that `G3` is strongly correlated with `G1` and `G2`. Using those later-period grades in an early-stage prediction task would risk target leakage because they would not be available at the intended prediction time.
+`G1` and `G2` are summarized as grades only in this EDA; this command does not train predictive models. UCI notes that `G3` is strongly correlated with `G1` and `G2`. Using those later-period grades in an early-stage prediction task would risk target leakage because they would not be available at the intended prediction time. The separate model evaluation results are unchanged.
 
 ## Limitations
 

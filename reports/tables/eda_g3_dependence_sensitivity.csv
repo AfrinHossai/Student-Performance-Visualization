@@ -1,0 +1,35 @@
+subject,factor,factor_label,method,n,statistic,p_value,effect_size_name,effect_size,status,group_1,n_1,median_g3_1,group_2,n_2,median_g3_2,q_value,significant_fdr_0_05,q_value_by,significant_by_0_05
+Mathematics,studytime,Weekly study time,Spearman rank correlation,395,0.10516968678133246,0.03667358287121411,Spearman rho,0.10516968678133246,tested,,,,,,,0.06278837927372097,False,0.2585757308089146,False
+Mathematics,absences,School absences,Spearman rank correlation,395,0.017730669122425113,0.7253626110680619,Spearman rho,0.017730669122425113,tested,,,,,,,0.7473432962519426,False,1.0,False
+Mathematics,failures,Past class failures,Spearman rank correlation,395,-0.361223517700282,1.281879978234725e-13,Spearman rho,-0.361223517700282,tested,,,,,,,1.4349798380359887e-12,True,5.9095483050875774e-12,True
+Mathematics,Medu,Mother's education,Spearman rank correlation,395,0.2250358528745645,6.290448010609439e-06,Spearman rho,0.2250358528745645,tested,,,,,,,2.6734404045090115e-05,True,0.0001100978898270949,True
+Mathematics,Fedu,Father's education,Spearman rank correlation,395,0.17004900082627797,0.0006895636032614362,Spearman rho,0.17004900082627797,tested,,,,,,,0.0016746544650634877,True,0.006896578748568507,True
+Mathematics,school,School,Mann–Whitney U,395,8956.0,0.20018908349101516,Rank-biserial r,0.11573439641210914,tested,GP,349,11.0,MS,46,10.0,0.2617857245651737,False,1.0,False
+Mathematics,sex,Sex,Mann–Whitney U,395,17138.0,0.040653027692554924,Rank-biserial r,-0.11877828054298645,tested,F,208,10.0,M,187,11.0,0.06581918769270798,False,0.27105723631911305,False
+Mathematics,address,Home address,Mann–Whitney U,395,11278.5,0.017758048848896247,Rank-biserial r,-0.16505034053893985,tested,R,88,10.0,U,307,11.0,0.037735853803904526,True,0.1554041701332279,False
+Mathematics,famsize,Family size,Mann–Whitney U,395,14670.0,0.18847093553275607,Rank-biserial r,-0.08409814572017227,tested,GT3,281,11.0,LE3,114,11.0,0.25632047232454824,False,1.0,False
+Mathematics,Pstatus,Parents' cohabitation,Mann–Whitney U,395,7862.5,0.38001988656792873,Rank-biserial r,0.08343668182444541,tested,A,41,11.0,T,354,11.0,0.4455405566658475,False,1.0,False
+Mathematics,schoolsup,School support,Mann–Whitney U,395,11037.0,0.0028023669674366687,Rank-biserial r,0.25820793433652534,tested,no,344,11.0,yes,51,10.0,0.006352031792856449,True,0.02615900078896844,True
+Mathematics,famsup,Family support,Mann–Whitney U,395,19616.0,0.3165433307095601,Rank-biserial r,0.05957975476692057,tested,no,153,11.0,yes,242,11.0,0.3843740444330373,False,1.0,False
+Mathematics,paid,Paid subject classes,Mann–Whitney U,395,18005.5,0.2267174723224844,Rank-biserial r,-0.07029999483657767,tested,no,214,11.0,yes,181,11.0,0.2854960762579433,False,1.0,False
+Mathematics,activities,Extracurricular activities,Mann–Whitney U,395,18912.0,0.6048582746261837,Rank-biserial r,-0.030004616094783776,tested,no,194,11.0,yes,201,11.0,0.6633929463642014,False,1.0,False
+Mathematics,higher,Higher education aspiration,Mann–Whitney U,395,2054.5,0.000623023488706119,Rank-biserial r,-0.4521333333333334,tested,no,20,8.0,yes,375,11.0,0.001652037475707019,True,0.006803437237046899,True
+Mathematics,internet,Internet access,Mann–Whitney U,395,9053.0,0.032396306579131076,Rank-biserial r,-0.16616008105369806,tested,no,66,10.0,yes,329,11.0,0.0611930235383587,False,0.2520057208812313,False
+Mathematics,romantic,Romantic relationship,Mann–Whitney U,395,19293.0,0.06952998588160815,Rank-biserial r,0.11147597649498797,tested,no,263,11.0,yes,132,11.0,0.10278345739020335,False,0.4232838610768579,False
+Portuguese,studytime,Weekly study time,Spearman rank correlation,649,0.2747118483356099,1.0606240382701246e-12,Spearman rho,0.2747118483356099,tested,,,,,,,6.010202883530706e-12,True,2.47512775595601e-11,True
+Portuguese,absences,School absences,Spearman rank correlation,649,-0.15851002809372583,4.991938518202622e-05,Spearman rho,-0.15851002809372583,tested,,,,,,,0.00016972590961888915,True,0.0006989669366299478,True
+Portuguese,failures,Past class failures,Spearman rank correlation,649,-0.4483603000808326,2.0474600172119595e-33,Spearman rho,-0.4483603000808326,tested,,,,,,,6.961364058520663e-32,True,2.8668359012927555e-31,True
+Portuguese,Medu,Mother's education,Spearman rank correlation,649,0.2839252622852535,1.6882115741599866e-13,Spearman rho,0.2839252622852535,tested,,,,,,,1.4349798380359887e-12,True,5.9095483050875774e-12,True
+Portuguese,Fedu,Father's education,Spearman rank correlation,649,0.23463307676884482,1.4436971801898007e-09,Spearman rho,0.23463307676884482,tested,,,,,,,7.012243446636175e-09,True,2.887789101737261e-08,True
+Portuguese,school,School,Mann–Whitney U,649,64220.5,3.7923848332712816e-13,Rank-biserial r,0.34355321241030157,tested,GP,423,13.0,MS,226,11.0,2.5788216866244716e-12,True,1.062012923343424e-11,True
+Portuguese,sex,Sex,Mann–Whitney U,649,58916.5,0.0006316613877703309,Rank-biserial r,0.1566088851371248,tested,F,383,12.0,M,266,11.0,0.001652037475707019,True,0.006803437237046899,True
+Portuguese,address,Home address,Mann–Whitney U,649,35097.0,1.5673804479666535e-05,Rank-biserial r,-0.21169309554826832,tested,R,197,11.0,U,452,12.0,5.9212150256518025e-05,True,0.0002438480687421486,True
+Portuguese,famsize,Family size,Mann–Whitney U,649,42818.0,0.6267157924203656,Rank-biserial r,-0.02402443471918303,tested,GT3,457,12.0,LE3,192,12.0,0.6658855294466384,False,1.0,False
+Portuguese,Pstatus,Parents' cohabitation,Mann–Whitney U,649,22963.5,0.8964766933615784,Rank-biserial r,0.00894112478031639,tested,A,80,12.0,T,569,12.0,0.8964766933615784,False,1.0,False
+Portuguese,schoolsup,School support,Mann–Whitney U,649,22988.0,0.026106179300501898,Rank-biserial r,0.16371367824238137,tested,no,581,12.0,yes,68,11.0,0.052212358601003796,False,0.21502145681537335,False
+Portuguese,famsup,Family support,Mann–Whitney U,649,48221.5,0.45493842458472633,Rank-biserial r,-0.03458527698252212,tested,no,251,12.0,yes,398,12.0,0.5155968811960232,False,1.0,False
+Portuguese,paid,Paid subject classes,Mann–Whitney U,649,13521.5,0.14940988420807885,Rank-biserial r,0.13673812526271534,tested,no,610,12.0,yes,39,12.0,0.2116640026281117,False,0.8716768102407578,False
+Portuguese,activities,Extracurricular activities,Mann–Whitney U,649,47655.5,0.03693434074924763,Rank-biserial r,-0.09408801444729586,tested,no,334,11.0,yes,315,12.0,0.06278837927372097,False,0.2585757308089146,False
+Portuguese,higher,Higher education aspiration,Mann–Whitney U,649,6856.5,2.4473923841553364e-19,Rank-biserial r,-0.6573463268365818,tested,no,69,10.0,yes,580,12.0,4.1605670530640715e-18,True,1.713408880384657e-17,True
+Portuguese,internet,Internet access,Mann–Whitney U,649,29581.5,6.389702349023711e-05,Rank-biserial r,-0.2132370541769728,tested,no,151,11.0,yes,498,12.0,0.00019749989078800563,True,0.0008133460233550467,True
+Portuguese,romantic,Romantic relationship,Mann–Whitney U,649,53185.5,0.06718742993668686,Rank-biserial r,0.08552913562608433,tested,no,410,12.0,yes,239,12.0,0.10278345739020335,False,0.4232838610768579,False

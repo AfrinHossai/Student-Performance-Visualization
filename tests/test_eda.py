@@ -10,9 +10,13 @@ from student_performance.eda import (
     CATEGORICAL_FACTORS,
     ORDINAL_FACTORS,
     analyze_g3_associations,
+    association_sensitivity,
     benjamini_hochberg,
+    benjamini_yekutieli,
     create_eda_figures,
     load_subject_datasets,
+    render_eda_report,
+    render_statistical_analysis,
     summarize_grades,
 )
 
@@ -119,3 +123,106 @@ def test_benjamini_hochberg_adjustment_preserves_order_and_missing_values() -> N
 
     assert adjusted[:3] == pytest.approx([0.03, 0.04, 0.04])
     assert np.isnan(adjusted[3])
+
+
+def test_spearman_effect_is_correlation_of_average_ranks_with_ties() -> None:
+    frame = make_association_frame()
+    associations, _ = analyze_g3_associations({"Example": frame})
+    row = associations.loc[associations["factor"] == "studytime"].iloc[0]
+    expected = np.corrcoef(frame["studytime"].rank(), frame["G3"].rank())[0, 1]
+
+    assert row["method"] == "Spearman rank correlation"
+    assert row["statistic"] == pytest.approx(expected)
+    assert row["effect_size"] == pytest.approx(expected)
+    assert row["n"] == len(frame)
+
+
+def test_mann_whitney_signed_effect_counts_ties_and_follows_group_order() -> None:
+    frame = make_association_frame()
+    frame["school"] = ["A"] * 4 + ["B"] * 4
+    frame["G3"] = [8, 8, 10, 10, 10, 12, 12, 14]
+    associations, _ = analyze_g3_associations({"Example": frame})
+    row = associations.loc[associations["factor"] == "school"].iloc[0]
+
+    # Of 16 A/B pairs, A wins none and ties two: U_A = 0 + 0.5 * 2 = 1.
+    assert row["statistic"] == 1
+    assert row["effect_size"] == pytest.approx(-0.875)
+    assert (row["group_1"], row["group_2"]) == ("A", "B")
+    assert (row["n_1"], row["n_2"]) == (4, 4)
+    assert (row["median_g3_1"], row["median_g3_2"]) == (9, 12)
+
+    # Reversing labels reverses U/effect orientation, not the two-sided evidence.
+    frame["school"] = frame["school"].map({"A": "B", "B": "A"})
+    reversed_results, _ = analyze_g3_associations({"Example": frame})
+    reversed_row = reversed_results.loc[reversed_results["factor"] == "school"].iloc[0]
+    assert reversed_row["statistic"] == 15
+    assert reversed_row["effect_size"] == pytest.approx(0.875)
+    assert reversed_row["p_value"] == pytest.approx(row["p_value"])
+
+
+def test_by_adjustment_has_known_values_preserves_order_and_excludes_missing() -> None:
+    adjusted = benjamini_yekutieli([0.01, 0.04, 0.03, np.nan])
+
+    # For m=3, H_m=11/6; BH results are [0.03, 0.04, 0.04].
+    assert adjusted[:3] == pytest.approx([0.055, 0.07333333333333333, 0.07333333333333333])
+    assert np.isnan(adjusted[3])
+    assert benjamini_yekutieli([1, 0, 0.03]) == pytest.approx([1, 0, 0.0825])
+    assert benjamini_yekutieli([0.04]) == pytest.approx([0.04])
+    assert benjamini_yekutieli([]).size == 0
+    assert np.isnan(benjamini_yekutieli([np.nan])).all()
+
+
+@pytest.mark.parametrize("values", ([-0.01], [1.01], [np.inf], [[0.1, 0.2]]))
+def test_by_rejects_invalid_p_values(values) -> None:
+    with pytest.raises(ValueError, match="one-dimensional sequence"):
+        benjamini_yekutieli(values)
+
+
+def test_sensitivity_preserves_primary_results_and_does_not_flag_untestable_rows() -> None:
+    frame = make_association_frame()
+    frame["studytime"] = 1
+    primary, _ = analyze_g3_associations({"Example": frame})
+    before = primary.copy(deep=True)
+
+    sensitivity = association_sensitivity(primary)
+
+    pd.testing.assert_frame_equal(primary, before)
+    pd.testing.assert_frame_equal(sensitivity[primary.columns], before)
+    assert (sensitivity["q_value_by"].dropna() >= primary["q_value"].dropna()).all()
+    assert not (sensitivity["significant_by_0_05"] & ~primary["significant_fdr_0_05"]).any()
+    untestable = sensitivity.loc[sensitivity["factor"] == "studytime"].iloc[0]
+    assert np.isnan(untestable["q_value_by"])
+    assert not untestable["significant_by_0_05"]
+
+
+def test_statistical_reports_show_all_evidence_and_do_not_invent_sample_sizes() -> None:
+    frame = make_association_frame().assign(G1=10, G2=11)
+    primary, _ = analyze_g3_associations({"Example": frame})
+    summary, _ = summarize_grades({"Example": frame})
+
+    report = render_statistical_analysis(primary)
+    concise = render_eda_report(summary, primary)
+
+    assert "Spearman rank correlation: 5" in report
+    assert "Mann–Whitney U: 12" in report
+    assert "Raw p | BH q | BY q" in report
+    assert "Null hypothesis" in report
+    assert "not counted as an additional executed test" in report
+    for factor in primary["factor_label"]:
+        assert f"| {factor} |" in report
+    assert "| Example | 8 |" in concise
+    assert "all 17 testable subject-by-factor comparisons" in concise
+    assert "statistical_analysis.md" in concise
+
+
+def test_reports_do_not_present_untestable_correlations_as_evidence() -> None:
+    frame = make_association_frame()
+    frame["studytime"] = 1
+    primary, _ = analyze_g3_associations({"Example": frame})
+
+    report = render_statistical_analysis(primary)
+
+    assert "not testable: insufficient variation" in report
+    assert "rho=nan" not in report
+    assert "p=nan" not in report
+    assert "Of 16 testable comparisons" in report

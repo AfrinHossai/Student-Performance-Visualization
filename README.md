@@ -39,6 +39,14 @@ For the machine learning component, I plan to use a dummy baseline, Linear Regre
 
 Finally, I will summarize my findings, explain the limitations of the dataset, discuss potential biases, and present the results in a final report and presentation.
 
+### Statistical Analysis
+
+The completed [EDA report](reports/eda_report.md#statistical-analysis-for-a-cs133-presentation) explains multiple statistical comparisons in presentation language. The [statistical analysis companion](reports/statistical_analysis.md) documents the research questions, null hypotheses, assumptions, observed statistics, raw p-values, adjusted p-values, signed effect sizes, and limitations for all 34 subject-by-factor comparisons. Spearman correlations assess ordered or numeric factors; Mann–Whitney U tests compare binary category groups. Mathematics and Portuguese remain separate because students may overlap across files.
+
+The original Benjamini–Hochberg (BH) results are preserved. A supplemental Benjamini–Yekutieli (BY) check examines sensitivity to dependence among tests. These observational associations do not establish causation, and a result above an adjusted threshold does not prove no relationship. The companion explains both findings that meet the threshold and those that do not.
+
+Regenerate the EDA reports and tables after the dataset setup below with `./.venv/bin/python scripts/run_eda.py`. This command reads the official raw files without overwriting them and does not train models.
+
 ## Installation and Dataset Setup
 
 The project requires Python 3.10 or newer. From the repository root, create and activate a virtual environment, then install the project dependencies:
