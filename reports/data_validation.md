@@ -4,6 +4,8 @@
 
 **Method:** Read the original semicolon-delimited CSV files without modifying them, then run the checks in `src/student_performance/validation.py`.
 
+The recorded measurements below are preserved. The [data preparation and reproducibility audit](data_preparation.md) documents the current checksum, category/range checks, cleaning decisions, and train-only model preprocessing. Run `python scripts/validate_data.py` to check the local reference files without changing them; see the [README setup order](../README.md#setup-and-reproduction).
+
 ## Source
 
 The files were downloaded from the official [UCI Student Performance archive](https://archive.ics.uci.edu/static/public/320/student+performance.zip). UCI describes the dataset as student achievement data from two Portuguese secondary schools, collected using school reports and questionnaires. The dataset citation is Cortez, P. (2008), [Student Performance](https://doi.org/10.24432/C5TG7T), UCI Machine Learning Repository. UCI lists the dataset under the [CC BY 4.0 license](https://archive.ics.uci.edu/dataset/320/student%2Bperformance).

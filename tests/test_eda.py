@@ -64,6 +64,20 @@ def test_loader_reports_missing_input_files(tmp_path: Path) -> None:
         load_subject_datasets(tmp_path)
 
 
+def test_eda_cli_accepts_report_directory_outside_checkout(subject_csv_directory, tmp_path, monkeypatch, capsys) -> None:
+    import sys
+    from scripts import run_eda
+
+    output = tmp_path / "external-report"
+    monkeypatch.setattr(sys, "argv", ["run_eda.py", "--data-dir", str(subject_csv_directory),
+                                     "--report-dir", str(output)])
+    assert run_eda.main() == 0
+    assert (output / "eda_report.md").is_file()
+    assert (output / "statistical_analysis.md").is_file()
+    assert len(list((output / "figures").glob("*.png"))) == 7
+    assert str(output / "eda_report.md") in capsys.readouterr().out
+
+
 def test_figure_generation_rejects_missing_analysis_columns(tmp_path: Path) -> None:
     with pytest.raises(ValueError, match="missing required column"):
         create_eda_figures(

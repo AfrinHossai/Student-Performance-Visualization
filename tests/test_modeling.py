@@ -78,6 +78,24 @@ def test_preprocessor_fits_imputation_on_training_data_and_ignores_unknown_categ
     assert np.isfinite(transformed_holdout).all()
 
 
+def test_scaler_and_encoder_learn_only_training_values() -> None:
+    training = pd.DataFrame({"numeric": [1., 3., np.nan], "category": ["a", "a", np.nan]})
+    holdout = pd.DataFrame({"numeric": [1000., np.nan], "category": ["unseen", np.nan]})
+    preprocessor = build_preprocessor(["numeric"], ["category"], scale_numeric=True, drop_first_category=False)
+    preprocessor.fit(training)
+    numeric = preprocessor.named_transformers_["numeric"]
+    categorical = preprocessor.named_transformers_["categorical"]
+    assert numeric.named_steps["imputer"].statistics_[0] == 2
+    assert numeric.named_steps["scaler"].mean_[0] == 2
+    assert numeric.named_steps["scaler"].var_[0] == pytest.approx(2 / 3)
+    assert categorical.named_steps["imputer"].statistics_.tolist() == ["a"]
+    assert categorical.named_steps["onehot"].categories_[0].tolist() == ["a"]
+    transformed = preprocessor.transform(holdout)
+    np.testing.assert_allclose(transformed[:, 1], [0, 1])
+    assert transformed[1, 0] == 0
+    assert numeric.named_steps["scaler"].mean_[0] == 2
+
+
 def test_regression_metrics_match_known_values_and_validate_inputs() -> None:
     metrics = calculate_regression_metrics([1, 2, 3], [1, 3, 2])
     assert metrics["mae"] == pytest.approx(2 / 3)
@@ -89,8 +107,19 @@ def test_regression_metrics_match_known_values_and_validate_inputs() -> None:
         calculate_regression_metrics([1], [1])
 
 
-def test_training_uses_three_models_and_writes_loadable_preprocessing_artifacts(tmp_path) -> None:
+def test_training_uses_three_models_and_writes_loadable_preprocessing_artifacts(tmp_path, monkeypatch) -> None:
+    from sklearn.model_selection import train_test_split
+
     frame = _synthetic_subject_frame()
+    train_indices, test_indices = train_test_split(frame.index, random_state=42, test_size=.25)
+    fitted_indices = []
+    original_fit = SimpleImputer.fit
+
+    def record_fit(self, values, *args, **kwargs):
+        fitted_indices.append(set(values.index))
+        return original_fit(self, values, *args, **kwargs)
+
+    monkeypatch.setattr(SimpleImputer, "fit", record_fit)
     result = train_subject_models(
         frame,
         subject="Mathematics",
@@ -109,6 +138,11 @@ def test_training_uses_three_models_and_writes_loadable_preprocessing_artifacts(
     }
     assert set(result.artifact_paths) == set(MODEL_ORDER)
     assert all(path.is_file() for path in result.artifact_paths.values())
+    assert fitted_indices
+    assert all(indices <= set(train_indices) and not indices.intersection(test_indices)
+               for indices in fitted_indices)
+    assert any(indices < set(train_indices) for indices in fitted_indices)
+    assert any(indices == set(train_indices) for indices in fitted_indices)
 
     import joblib
 

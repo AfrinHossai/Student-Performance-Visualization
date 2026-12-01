@@ -16,8 +16,8 @@ import zlib
 from pathlib import Path
 from typing import BinaryIO
 
+from student_performance.data_sources import DATASET_URL, verify_csv_integrity
 
-DATASET_URL = "https://archive.ics.uci.edu/static/public/320/student+performance.zip"
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 RAW_DATA_DIR = PROJECT_ROOT / "data" / "raw"
 REQUIRED_FILES = ("student-mat.csv", "student-por.csv")
@@ -153,22 +153,36 @@ def _extract_members(
             staged_path = staging_dir / filename
             with archive.open(selected_members[filename]) as source:
                 _copy_limited(source, staged_path)
+            verify_csv_integrity(staged_path)
             staged_files[filename] = staged_path
 
         output_files = tuple(destination / filename for filename in REQUIRED_FILES)
         for filename, output_path in zip(REQUIRED_FILES, output_files):
-            staged_files[filename].replace(output_path)
+            if output_path.exists():
+                verify_csv_integrity(output_path)
+            else:
+                # Exclusive creation of a complete staged file never replaces raw data.
+                output_path.hardlink_to(staged_files[filename])
     return output_files
 
 
 def download_dataset(destination: Path = RAW_DATA_DIR) -> tuple[Path, Path]:
-    """Download and safely extract the two required CSV files."""
+    """Retrieve verified CSV bytes without replacing existing raw files."""
     try:
         destination.mkdir(parents=True, exist_ok=True)
     except OSError as exc:
         raise DatasetDownloadError(
             f"Could not create the raw data directory {destination}: {exc}"
         ) from exc
+    try:
+        outputs = tuple(destination / name for name in REQUIRED_FILES)
+        for path in outputs:
+            if path.exists():
+                verify_csv_integrity(path)
+        if all(path.is_file() for path in outputs):
+            return outputs
+    except (OSError, ValueError) as exc:
+        raise DatasetDownloadError(str(exc)) from exc
     archive_bytes = _download_archive()
 
     try:
@@ -190,7 +204,7 @@ def download_dataset(destination: Path = RAW_DATA_DIR) -> tuple[Path, Path]:
         raise
     except zipfile.BadZipFile as exc:
         raise DatasetDownloadError("The downloaded UCI file is not a valid ZIP archive.") from exc
-    except (EOFError, OSError, RuntimeError, zipfile.LargeZipFile, zlib.error) as exc:
+    except (EOFError, OSError, RuntimeError, ValueError, zipfile.LargeZipFile, zlib.error) as exc:
         raise DatasetDownloadError(f"Could not extract the UCI dataset: {exc}") from exc
 
     try:
@@ -211,17 +225,19 @@ def main() -> int:
     parser = argparse.ArgumentParser(
         description="Download the official UCI Student Performance dataset."
     )
-    parser.parse_args()
+    parser.add_argument("--data-dir", type=Path, default=RAW_DATA_DIR,
+                        help="Destination for the two verified raw CSV files.")
+    args = parser.parse_args()
 
     try:
-        files = download_dataset()
+        files = download_dataset(args.data_dir)
     except DatasetDownloadError as exc:
         print(f"Error: {exc}", file=sys.stderr)
         return 1
 
     print("Dataset files are ready:")
     for path in files:
-        print(f"  {path.relative_to(PROJECT_ROOT)}")
+        print(f"  {path}")
     return 0
 
 

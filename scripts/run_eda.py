@@ -50,12 +50,12 @@ def main() -> int:
         "\nAssociations with q < 0.05 after Benjamini–Hochberg correction: "
         f"{len(significant)} of {len(artifacts.associations)} tests"
     )
-    print(f"Report: {artifacts.report_path.relative_to(PROJECT_ROOT)}")
+    print(f"Report: {artifacts.report_path}")
     if artifacts.statistical_report_path is not None:
-        print(f"Statistical analysis: {artifacts.statistical_report_path.relative_to(PROJECT_ROOT)}")
+        print(f"Statistical analysis: {artifacts.statistical_report_path}")
     print("Figures:")
     for path in artifacts.figures:
-        print(f"  {path.relative_to(PROJECT_ROOT)}")
+        print(f"  {path}")
     return 0
 
 

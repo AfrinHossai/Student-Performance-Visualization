@@ -1,129 +1,132 @@
 # Student Performance Analysis and Prediction
-An interactive data visualization and machine learning project analyzing factors associated with student academic performance.
 
+**Author:** Afrin Hossain
 
-# Author
-Afrin Hossain
+A CS133 project exploring associations with academic performance through static figures, statistical comparisons, and an interactive Streamlit dashboard. It analyzes the official UCI Mathematics (395 records) and Portuguese (649 records) files separately. Both come from two Portuguese secondary schools and may describe some of the same students; counts must not be added to estimate unique students.
 
-## Project Description
+The implemented features include:
 
-This project analyzes student performance and associations with study time, attendance, parental education, and other recorded factors. It uses the official UCI Student Performance files for Mathematics (395 records) and Portuguese (649 records), collected from two secondary schools in Portugal. The subject files remain separate because they may contain some of the same students. Reusable Python analysis and an interactive Streamlit dashboard support exploratory views and comparison of baseline, Linear Regression, and Random Forest predictions of final grades. The research focus is on transparent validation, leakage-aware early prediction, and clear discussion of limitations.
+- Schema, category, range, missing-value, duplicate, and reference-file integrity checks.
+- Five complementary EDA views covering grades, study time/past failures, absences, parental education, and rank associations; two supporting categorical figures and four model diagnostics.
+- Spearman and Mann–Whitney comparisons with effect sizes, BH adjustment, and a BY sensitivity check across the original 34 comparisons.
+- Separate subject-specific dummy baseline, Linear Regression, and tuned Random Forest experiments, evaluated with MAE, RMSE, and R².
+- Four dashboard pages: **Overview**, **Exploratory Analysis**, **Model Comparison**, and **Prediction Demo**. Filters and illustrative predictions use local data and existing fitted models; the app does not train models on startup.
 
-Here is the link of dataset.
-https://archive.ics.uci.edu/dataset/320/student+performance
+## Setup and reproduction
 
+Run commands from the repository root. Python **3.13.7** is the verified research interpreter; CI uses Python 3.13. `pyproject.toml` allows Python ≥3.10, but other interpreters and dependency versions are not guaranteed to reproduce the recorded numbers or pixels exactly.
 
-## Project Outline / Plan
+### 1. Install the project and test dependencies
 
-### Interface Plan
-
-The Streamlit dashboard provides an overview, filtered exploratory analysis, model comparison, and an illustrative prediction demo. Exploratory charts summarize cohorts and show group counts, grade distributions, and associations with clear labels. Prediction uses existing subject-specific fitted models when available; it does not retrain models when the app starts.
-
-
-### Data Collection and Storage Plan
-
-The official UCI Student Performance dataset contains academic, demographic, social, and school-related information collected from two secondary schools in Portugal. This project uses both `student-mat.csv` and `student-por.csv` (33 columns each), validates them independently, and keeps the original CSV files unchanged. The validated copies have no missing cells or duplicate rows. Raw files remain local and excluded from version control; the repository includes instructions to download them reproducibly.
-
-
-
-
-### Data Analysis and Visualization Plan
-
-I plan to analyze the Student Performance dataset using Python libraries such as pandas, NumPy, Matplotlib, Seaborn, and Plotly. First, I will perform exploratory data analysis (EDA) to understand the distribution of final grades and investigate relationships between academic performance and factors such as study time, absences, parental education, and previous grades. I will calculate descriptive statistics, examine correlations, and perform at least one appropriate statistical hypothesis test to determine whether meaningful differences exist between student groups.
-
-The [EDA report](reports/eda_report.md#five-complementary-views-and-their-interpretation) provides five complementary static views: integer-grade frequency bars, study-time/past-failure boxplots, count-scaled absence/grade bubbles, parental-education median/IQR plots, and Spearman coefficient plots. Two categorical-panel figures and four held-out model diagnostics provide supporting detail. A coefficient plot avoids assigning arbitrary numeric distances to nominal categories in a mixed-variable heatmap. Each view has an explanation of its findings and limitations.
-
-I will also develop interactive visualizations using Plotly and Streamlit so users can filter student groups and explore patterns dynamically.
-
-For the machine learning component, I plan to use a dummy baseline, Linear Regression, and Random Forest Regression to predict students' final grades (`G3`). The primary setting is early prediction: `G1` and `G2` are excluded from predictors to prevent target leakage. I will divide each subject dataset into training and testing sets and evaluate model performance using Mean Absolute Error (MAE), Root Mean Squared Error (RMSE), and R-squared (R²).
-
-Finally, I will summarize my findings, explain the limitations of the dataset, discuss potential biases, and present the results in a final report and presentation.
-
-### Statistical Analysis
-
-The completed [EDA report](reports/eda_report.md#statistical-analysis-for-a-cs133-presentation) explains multiple statistical comparisons in presentation language. The [statistical analysis companion](reports/statistical_analysis.md) documents the research questions, null hypotheses, assumptions, observed statistics, raw p-values, adjusted p-values, signed effect sizes, and limitations for all 34 subject-by-factor comparisons. Spearman correlations assess ordered or numeric factors; Mann–Whitney U tests compare binary category groups. Mathematics and Portuguese remain separate because students may overlap across files.
-
-The original Benjamini–Hochberg (BH) results are preserved. A supplemental Benjamini–Yekutieli (BY) check examines sensitivity to dependence among tests. These observational associations do not establish causation, and a result above an adjusted threshold does not prove no relationship. The companion explains both findings that meet the threshold and those that do not.
-
-Regenerate the EDA reports and tables after the dataset setup below with `./.venv/bin/python scripts/run_eda.py`. This command reads the official raw files without overwriting them and does not train models.
-
-### Bias and Ethics / Responsible Use
-
-This project is intended for classroom exploration of visualization, prediction, uncertainty, and model limitations. **Never use its predictions as the sole basis for grading, admission, or intervention decisions.** They should not determine student rankings, eligibility, discipline, or access to support.
-
-The [bias and ethics report](reports/bias_ethics.md) documents the historical two-school sample, demographic and socioeconomic inputs actually used by the saved models, descriptive held-out subgroup errors with counts and uncertainty, privacy risks, and responsible-use limits. Mathematics and Portuguese may include the same students. Comparable subgroup MAE does not establish fairness, and observational associations do not establish causation.
-
-Raw datasets and fitted models stay local and excluded from Git. Do not enter identifiable student information, republish student-level predictions, or share tiny-cohort results; use fictional composite demo inputs. A hosted app requires a separate privacy and access review. Overview includes concise guidance and a download of the full report.
-
-To reproduce the subgroup audit using **existing** compatible local models, run `./.venv/bin/python scripts/run_bias_audit.py`. It verifies the original overall metrics, performs inference without fitting, and exports only aggregate summaries and file hashes. Missing or mismatched artifacts cause it to stop. See the report for the reconstruction limits and reporting thresholds.
-
-### Static Visualization Review
-
-The [static visualization inventory and audit](reports/static_visualization_audit.md) documents all eleven PNGs, source data, analytical questions, titles, axes, units, legends, and interpretations. Figures use readable text, subject labels, group counts, consistent scales, and visible extreme observations. Model panels distinguish estimators with labels and marker shapes as well as color. The residual plots include every error; they no longer truncate the largest overpredictions. Subject files may share students and are never presented as independent populations.
-
-To redraw figures using the official local datasets and **existing** compatible saved models, run `./.venv/bin/python scripts/render_static_figures.py`. The command verifies the original EDA tables and held-out model metrics before replacing figures, and does not train models or write student-level predictions. Use `--output-dir /tmp/student-figures` to review a separate output folder. Keep the original metrics and tables alongside images for accessible numeric detail.
-
-## Installation and Dataset Setup
-
-The project requires Python 3.10 or newer. From the repository root, create and activate a virtual environment, then install the project dependencies:
+On macOS/Linux, use Python 3.13 to create an isolated environment:
 
 ```bash
+python3 --version
 python3 -m venv .venv
 source .venv/bin/activate
 python -m pip install --upgrade pip
-python -m pip install -e ".[dev]"
+python -m pip install -e ".[dev]" -c requirements-reproducible.txt
+python -m pip check
 ```
 
-On Windows PowerShell, activate the environment with `.venv\Scripts\Activate.ps1`.
+On Windows PowerShell, use `py -3.13 -m venv .venv`, then `.venv\Scripts\Activate.ps1`; the remaining `python` commands are the same. `requirements-reproducible.txt` pins the recorded runtime/test environment for Python 3.13; it is a constraints snapshot, not a cross-platform or hash-locked installer. For another supported interpreter, omit `-c requirements-reproducible.txt` and record the resolved versions; compare results before replacing any research outputs.
 
-Download the official UCI Student Performance data files into `data/raw/` by running:
+### 2. Retrieve and validate the official datasets
 
 ```bash
 python scripts/download_data.py
+python scripts/validate_data.py
 ```
 
-The script retrieves the UCI archive and safely writes `student-mat.csv` and `student-por.csv` to `data/raw/`. The downloaded data files are excluded from version control; rerun the command to retrieve them in a fresh checkout. The dataset is licensed under CC BY 4.0; see the [UCI Student Performance dataset page](https://archive.ics.uci.edu/dataset/320/student+performance) for dataset details and attribution information.
+Retrieval uses the [official UCI archive](https://archive.ics.uci.edu/static/public/320/student+performance.zip), handles its nested ZIP, and verifies both CSVs against the project's recorded SHA-256 hashes before publishing files under `data/raw/`. Existing matching files are reused without downloading or replacing them; a mismatched existing file causes an error. Investigate changes separately rather than overwriting raw data or bypassing integrity checks. `--data-dir PATH` supports an isolated destination.
 
-## Reproducing the Model Experiments
+Validation checks both exact reference bytes and structural/content constraints. It prints an aggregate JSON summary and exits nonzero on failure. To keep a local report, add `--output /tmp/student-validation.json` (use a suitable path on Windows). Raw records, fitted binaries, virtual environments, and local secrets are excluded from Git.
 
-After downloading the official subject files, run the early-prediction experiments from the repository root:
+### 3. Reproduce descriptive analysis and static EDA figures
 
 ```bash
-./.venv/bin/python scripts/run_model_experiments.py
+python scripts/run_eda.py
 ```
 
-Mathematics and Portuguese are modeled separately. The primary setting excludes `G1`, `G2`, and `G3` from predictors; cumulative `absences` is also excluded because its timing may extend beyond an early prediction point. The run writes its evaluation report, comparison tables, and held-out plots under `reports/`, and stores local fitted pipelines under `models/artifacts/`. Raw data and fitted model artifacts are excluded from Git.
+This writes the EDA/statistical reports, five summary/result tables, and seven EDA PNGs under `reports/`. It validates the original files, retains zero grades and extreme observations, and performs no row removal, imputation, or model fitting. To review separate outputs, use `--report-dir /tmp/student-eda`.
 
-## Running the Dashboard
-
-Start the local Streamlit app from the repository root:
+### 4. Reproduce model experiments locally
 
 ```bash
-streamlit run app/streamlit_app.py
+python scripts/run_model_experiments.py
 ```
 
-The dashboard includes **Overview**, **Exploratory Analysis**, **Model Comparison**, and **Prediction Demo** sections. Interactive cohort filters require the validated files in `data/raw/`. The prediction demo also requires locally generated model artifacts and the held-out metrics table. Prepare them before class with:
+This command **fits models** and writes model reports/tables/four diagnostic PNGs under `reports/`, plus six local estimators and a manifest under `models/artifacts/`. To compare a new run without replacing existing outputs, use:
 
 ```bash
-python scripts/download_data.py
-./.venv/bin/python scripts/run_eda.py
-./.venv/bin/python scripts/run_model_experiments.py
+python scripts/run_model_experiments.py --report-dir /tmp/student-model-review --artifact-dir /tmp/student-model-artifacts
 ```
 
-The app runs locally and does not require an internet connection once dependencies and local data/model files are prepared. For an offline checkout that has no raw data or model artifacts, the dashboard can show the committed static EDA snapshot and model comparison table; interactive cohort filters and prediction remain unavailable until the files are prepared. Missing inputs are shown with setup instructions rather than example predictions or replacement metrics.
+The unchanged defaults use an 80/20 split (`random_state=42`), five training-only CV folds, eight Random Forest parameter combinations with 200 trees, and 20 permutation repeats. `G1`, `G2`, `G3`, and cumulative `absences` are excluded from the 29 predictors for the early-prediction setting. Imputers, encoders, numeric scaling, and estimators are fitted on training data; Random Forest preprocessing is refitted within each CV fold. No missing cells were present in the official files, so defensive imputers did not fill research observations. See [data preparation](reports/data_preparation.md) for exact feature handling and limitations.
 
-## Repository Layout
+The committed [model report](reports/model_evaluation.md) is the reference result, not a claim that every platform/version gives identical scores. Local manifests record key dependency versions and split settings; model artifacts are not distributed. Only load trusted, locally generated model binaries.
+
+### 5. Verify existing results and run the complete tests
+
+After the default-path local models are available, these optional checks use inference without fitting:
+
+```bash
+python scripts/render_static_figures.py --output-dir /tmp/student-figures
+python scripts/run_bias_audit.py
+```
+
+The first verifies the original EDA tables and six held-out model evaluations before drawing all eleven figures in the chosen folder. The second verifies overall metrics and updates only the aggregate subgroup tables/report. Missing or incompatible artifacts cause these checks to stop; neither silently substitutes new results. Review version or result mismatches before publishing outputs. The subgroup reconstruction limitations are in [the ethics report](reports/bias_ethics.md#provenance-and-method).
+
+```bash
+python -m pytest -v
+```
+
+The complete test suite uses deterministic software fixtures and temporary files. It needs no downloaded datasets, saved research models, credentials, interactive inputs, or network. Fixtures are never substituted into research results. [GitHub Actions](.github/workflows/tests.yml) runs the suite on pushes and pull requests to `main`.
+
+### 6. Launch the dashboard
+
+```bash
+python -m streamlit run app/streamlit_app.py
+```
+
+Use the default-path local datasets/models from steps 2–4 for cohort filtering and predictions. The app checks dataset validity, feature order, and model/manifest compatibility. Without raw data or model artifacts it can display committed static EDA and model comparison snapshots; filters and predictions show setup guidance. Once dependencies and inputs are prepared, the app works offline. It does not require credentials or fit models when opened.
+
+## Data preparation and research documentation
+
+| Report | Purpose |
+| --- | --- |
+| [Data preparation](reports/data_preparation.md) | Acquisition, checksums, validation, cleaning decisions, train-only preprocessing, and reproduction limits |
+| [Data validation](reports/data_validation.md) | Recorded 395/649-row schema, missingness, duplicate, and grade-range checks |
+| [EDA](reports/eda_report.md) | Five complementary visual views and student-friendly interpretations |
+| [Statistical analysis](reports/statistical_analysis.md) | Hypotheses, assumptions, statistics, effects, multiple-testing adjustments, and limitations |
+| [Static visualization inventory](reports/static_visualization_audit.md) | All eleven figures, sources, axes, units, encodings, interpretations, and visual review |
+| [Model evaluation](reports/model_evaluation.md) | Split/tuning methodology, original scores, and held-out diagnostics |
+| [Bias and ethics](reports/bias_ethics.md) | Representation, observed subgroup errors, privacy, uncertainty, and responsible use |
+
+The validated files have 33 columns each, no missing cells, and no duplicate rows within either file. They remain unchanged; validation rejects problems rather than silently fixing records. Descriptive EDA uses original values, whereas model preprocessing learns its transformations only from training partitions. Numeric ordinal codes remain numeric in the existing models, which imposes a spacing assumption for Linear Regression. The preparation report distinguishes this from rank-based EDA and explains unknown-category handling.
+
+## Bias and ethics / responsible use
+
+This project is intended for classroom exploration of visualization, prediction, uncertainty, and model limitations. **Never use predictions as the sole basis for grading, admission, or intervention decisions.** They should not determine rankings, eligibility, discipline, or access to support.
+
+The historical two-school sample, small subgroups, sensitive/proxy inputs, possible subject overlap, and observational confounding limit interpretation. Associations do not establish causation, and comparable subgroup MAE does not establish fairness. See [the full ethics findings](reports/bias_ethics.md).
+
+Keep raw datasets and fitted models local. Do not enter identifiable student information, republish student-level predictions, or share tiny-cohort results; use fictional composite demo inputs. A hosted app requires a separate privacy and access review. Overview includes concise guidance and a download of the full ethics report.
+
+## Dataset attribution
+
+Cortez, P. (2008). [Student Performance](https://doi.org/10.24432/C5TG7T). UCI Machine Learning Repository. The [dataset page](https://archive.ics.uci.edu/dataset/320/student+performance) describes its collection and [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) license. Reference hashes identify the downloaded CSV bytes used here; they are project records, not publisher-signed attestations or proof that each questionnaire answer is accurate.
+
+## Repository layout
 
 ```text
-data/raw/           Original downloaded data (not tracked)
-data/processed/     Derived data products (not tracked)
-notebooks/          Research notebooks
-src/                Reusable analysis code
-app/                Streamlit application code
-scripts/            Project utility scripts
-reports/figures/    Generated figures; EDA and model report assets are tracked
-reports/tables/     Generated summary tables; EDA and model report assets are tracked
-models/artifacts/   Local fitted model pipelines (not tracked)
-tests/              Automated checks
+data/raw/           Original CSVs; local and ignored
+data/processed/     Reserved for derived data; local and ignored
+notebooks/          Notebook workspace
+src/                Reusable validation, analysis, plotting, and model code
+app/                Streamlit dashboard
+scripts/            Retrieval, validation, EDA, model, and verification commands
+reports/            Tracked reports, aggregate tables, and static figures
+models/artifacts/   Local fitted models and manifest; ignored
+tests/              Software tests with deterministic fixtures
 ```
- 

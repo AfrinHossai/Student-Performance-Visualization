@@ -67,6 +67,24 @@ CATEGORICAL_COLUMNS = tuple(
 EXPECTED_ROW_COUNTS = {"student-mat.csv": 395, "student-por.csv": 649}
 GRADE_MINIMUM = 0
 GRADE_MAXIMUM = 20
+CATEGORY_LEVELS = {
+    "school": ("GP", "MS"), "sex": ("F", "M"), "address": ("R", "U"),
+    "famsize": ("LE3", "GT3"), "Pstatus": ("A", "T"),
+    "Mjob": ("teacher", "health", "services", "at_home", "other"),
+    "Fjob": ("teacher", "health", "services", "at_home", "other"),
+    "reason": ("home", "reputation", "course", "other"),
+    "guardian": ("mother", "father", "other"),
+    **{name: ("yes", "no") for name in (
+        "schoolsup", "famsup", "paid", "activities", "nursery", "higher", "internet", "romantic",
+    )},
+}
+INTEGER_RANGES = {
+    "age": (15, 22), "Medu": (0, 4), "Fedu": (0, 4),
+    "traveltime": (1, 4), "studytime": (1, 4),
+    # Preserve the 0–3 codes actually present in the reference subject files.
+    "failures": (0, 3), "absences": (0, 93),
+    **{name: (1, 5) for name in ("famrel", "freetime", "goout", "Dalc", "Walc", "health")},
+}
 
 
 @dataclass(frozen=True)
@@ -107,6 +125,8 @@ def validate_dataframe(
 
     if dataframe.empty:
         errors.append("Dataset contains no rows.")
+    if dataframe.columns.has_duplicates:
+        errors.append("Dataset contains duplicate column names.")
 
     if columns != EXPECTED_COLUMNS:
         missing_columns = [column for column in EXPECTED_COLUMNS if column not in columns]
@@ -139,15 +159,27 @@ def validate_dataframe(
 
     dtypes = {str(column): str(dtype) for column, dtype in dataframe.dtypes.items()}
     for column in INTEGER_COLUMNS:
-        if column in dataframe.columns and not ptypes.is_integer_dtype(dataframe[column].dtype):
+        if columns.count(column) == 1 and not ptypes.is_integer_dtype(dataframe[column].dtype):
             errors.append(f"Expected integer values in {column}; found {dataframe[column].dtype}.")
     for column in CATEGORICAL_COLUMNS:
-        if column in dataframe.columns and not ptypes.is_string_dtype(dataframe[column].dtype):
-            errors.append(f"Expected categorical text in {column}; found {dataframe[column].dtype}.")
+        if columns.count(column) != 1:
+            continue
+        observed = dataframe[column].dropna()
+        if not observed.map(lambda value: isinstance(value, str)).all():
+            errors.append(f"Expected categorical text in {column}; found non-text values.")
+        if not observed.isin(CATEGORY_LEVELS[column]).all():
+            errors.append(f"Unexpected category in {column}; allowed levels: {', '.join(CATEGORY_LEVELS[column])}.")
+
+    for column, (lower, upper) in INTEGER_RANGES.items():
+        if columns.count(column) != 1 or not ptypes.is_numeric_dtype(dataframe[column].dtype):
+            continue
+        observed = dataframe[column].dropna()
+        if ((observed < lower) | (observed > upper)).any():
+            errors.append(f"Values in {column} must be within {lower}–{upper} for the reference dataset.")
 
     grade_ranges: dict[str, tuple[int | float, int | float] | None] = {}
     for column in GRADE_COLUMNS:
-        if column not in dataframe.columns:
+        if columns.count(column) != 1:
             grade_ranges[column] = None
             continue
         series = dataframe[column]
