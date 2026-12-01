@@ -374,6 +374,22 @@ def _render_overview(
         "- The data cover two schools and have modest sample sizes. Results may not generalize to other schools or populations.\n"
         "- Subject datasets may overlap at the student level, so between-subject comparisons are not independent. No student-level records are displayed in the dashboard."
     )
+    st.subheader("Bias, ethics, and responsible use")
+    st.info(
+        "Use this project for classroom exploration. Never use a prediction as the sole basis for "
+        "grading, admission, or intervention decisions, or to label a student's potential."
+    )
+    st.markdown(
+        "- **Representation:** this historical sample covers two Portuguese schools; results may not apply to today's students or other communities.\n"
+        "- **Bias and fairness:** the fitted models include sex, age, address, parental education, family and school context, and wellbeing fields. Similar subgroup errors do not prove fairness, and associations do not establish causes.\n"
+        "- **Privacy:** use fictional composite settings for the demo. Do not enter identifiable student information or share tiny-cohort results. Local files and aggregate charts do not guarantee anonymity; hosting requires a separate privacy review."
+    )
+    ethics_report = REPORT_DIR / "bias_ethics.md"
+    if ethics_report.is_file():
+        st.download_button(
+            "Download the bias and ethics report", ethics_report.read_text(encoding="utf-8"),
+            file_name="bias_ethics.md", mime="text/markdown",
+        )
     with st.expander("Data and model availability"):
         if data_error:
             st.warning(f"Interactive analysis needs both locally validated files. {data_error}")
@@ -704,6 +720,7 @@ def _render_prediction(
     )
     st.warning(
         "Do not enter names or identifying information. This demonstration is not an assessment or an educational recommendation. "
+        "Never use a prediction as the sole basis for grading, admission, or intervention decisions. "
         "The model uses early available fields only; G1, G2, G3, and cumulative absences are excluded."
     )
     if not frames:

@@ -47,6 +47,16 @@ The original Benjamini–Hochberg (BH) results are preserved. A supplemental Ben
 
 Regenerate the EDA reports and tables after the dataset setup below with `./.venv/bin/python scripts/run_eda.py`. This command reads the official raw files without overwriting them and does not train models.
 
+### Bias and Ethics / Responsible Use
+
+This project is intended for classroom exploration of visualization, prediction, uncertainty, and model limitations. **Never use its predictions as the sole basis for grading, admission, or intervention decisions.** They should not determine student rankings, eligibility, discipline, or access to support.
+
+The [bias and ethics report](reports/bias_ethics.md) documents the historical two-school sample, demographic and socioeconomic inputs actually used by the saved models, descriptive held-out subgroup errors with counts and uncertainty, privacy risks, and responsible-use limits. Mathematics and Portuguese may include the same students. Comparable subgroup MAE does not establish fairness, and observational associations do not establish causation.
+
+Raw datasets and fitted models stay local and excluded from Git. Do not enter identifiable student information, republish student-level predictions, or share tiny-cohort results; use fictional composite demo inputs. A hosted app requires a separate privacy and access review. Overview includes concise guidance and a download of the full report.
+
+To reproduce the subgroup audit using **existing** compatible local models, run `./.venv/bin/python scripts/run_bias_audit.py`. It verifies the original overall metrics, performs inference without fitting, and exports only aggregate summaries and file hashes. Missing or mismatched artifacts cause it to stop. See the report for the reconstruction limits and reporting thresholds.
+
 ## Installation and Dataset Setup
 
 The project requires Python 3.10 or newer. From the repository root, create and activate a virtual environment, then install the project dependencies:
