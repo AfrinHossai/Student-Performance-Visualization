@@ -1,0 +1,11 @@
+subject,grade,factor,group,n,mean,median,std,min,max,zero_n,iqr_outlier_n
+Mathematics,G3,overall,All records,395,10.415189873417722,11.0,4.5814426109978434,0.0,20.0,38,0
+Mathematics,G3,failures,Zero previous failures,312,11.253205128205128,11.0,4.169633291328349,0.0,20.0,18,18
+Mathematics,G3,failures,One or more previous failures,83,7.265060240963855,8.0,4.711388220019807,0.0,18.0,20,0
+Mathematics,G3,schoolsup,Extra school support,51,9.431372549019608,10.0,2.8653439720967833,0.0,17.0,1,2
+Mathematics,G3,schoolsup,No extra school support,344,10.561046511627907,11.0,4.769533420303609,0.0,20.0,37,37
+Portuguese,G3,overall,All records,649,11.906009244992296,12.0,3.230656242804805,0.0,19.0,15,16
+Portuguese,G3,failures,Zero previous failures,549,12.510018214936247,12.0,2.8288125554939416,0.0,19.0,6,10
+Portuguese,G3,failures,One or more previous failures,100,8.59,10.0,3.30012243421484,0.0,16.0,9,12
+Portuguese,G3,schoolsup,Extra school support,68,11.279411764705882,11.0,2.3040884378451634,0.0,18.0,1,2
+Portuguese,G3,schoolsup,No extra school support,581,11.97934595524957,12.0,3.3160404700597566,0.0,19.0,14,15

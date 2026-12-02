@@ -8,7 +8,8 @@ The implemented features include:
 
 - Schema, category, range, missing-value, duplicate, and reference-file integrity checks.
 - Five complementary EDA views covering grades, study time/past failures, absences, parental education, and rank associations; two supporting categorical figures and four model diagnostics.
-- Spearman and Mann–Whitney comparisons with effect sizes, BH adjustment, and a BY sensitivity check across the original 34 comparisons.
+- Main CS133 statistics: means, medians, sample standard deviations, and four predefined two-sided Welch's two-sample t-tests with hypotheses and actual p-values.
+- Supplementary Spearman and Mann–Whitney comparisons with effect sizes, BH adjustment, and a BY sensitivity check across the original 34 comparisons.
 - Separate subject-specific dummy baseline, Linear Regression, and tuned Random Forest experiments, evaluated with MAE, RMSE, and R².
 - Four dashboard pages: **Overview**, **Exploratory Analysis**, **Model Comparison**, and **Prediction Demo**. Filters and illustrative predictions use local data and existing fitted models; the app does not train models on startup.
 
@@ -48,9 +49,19 @@ Validation checks both exact reference bytes and structural/content constraints.
 python scripts/run_eda.py
 ```
 
-This writes the EDA/statistical reports, five summary/result tables, and seven EDA PNGs under `reports/`. It validates the original files, retains zero grades and extreme observations, and performs no row removal, imputation, or model fitting. To review separate outputs, use `--report-dir /tmp/student-eda`.
+This writes the EDA/supplementary statistical reports, five summary/result tables, and seven EDA PNGs under `reports/`. It validates the original files, retains zero grades and extreme observations, and performs no row removal, imputation, or model fitting. To review separate outputs, use `--report-dir /tmp/student-eda`.
 
-### 4. Reproduce model experiments locally
+### 4. Reproduce the selected course statistical analysis
+
+```bash
+python scripts/run_course_statistics.py
+```
+
+This validates the original files independently and writes [the course report](reports/course_statistical_analysis.md), `reports/tables/course_grade_descriptives.csv`, and `reports/tables/course_welch_tests.csv`. Use `--data-dir PATH` and `--report-dir PATH` for separate locations. It reports G3 counts, means, medians, and sample standard deviations, then compares zero versus one or more previous failures and extra school support versus no extra school support within each subject. Group 1 minus group 2 determines each mean difference and t-statistic. Tests with fewer than two records in either group or zero combined sampling variance are not run.
+
+For each two-sided Welch test, **H0: population means are equal; H1: population means differ**. **p < 0.05 is the nominal, unadjusted threshold**; four tests create a multiple-comparison risk. A p-value is not the probability that H0 is true. Independent observations and a suitable sampling-mean approximation are assumptions; school clustering, bounded grades, and confounding limit interpretation. Associations do not establish causation. The report includes assumption diagnostics and presentation wording. Existing rank tests and BH/BY findings remain supplementary, with their numerical results and figure labels preserved. Existing presentation files are retained; this report supplies the current statistical descriptions for classroom use.
+
+### 5. Reproduce model experiments locally
 
 ```bash
 python scripts/run_model_experiments.py
@@ -66,7 +77,7 @@ The unchanged defaults use an 80/20 split (`random_state=42`), five training-onl
 
 The committed [model report](reports/model_evaluation.md) is the reference result, not a claim that every platform/version gives identical scores. Local manifests record key dependency versions and split settings; model artifacts are not distributed. Only load trusted, locally generated model binaries.
 
-### 5. Verify existing results and run the complete tests
+### 6. Verify existing results and run the complete tests
 
 After the default-path local models are available, these optional checks use inference without fitting:
 
@@ -83,13 +94,13 @@ python -m pytest -v
 
 The complete test suite uses deterministic software fixtures and temporary files. It needs no downloaded datasets, saved research models, credentials, interactive inputs, or network. Fixtures are never substituted into research results. [GitHub Actions](.github/workflows/tests.yml) runs the suite on pushes and pull requests to `main`.
 
-### 6. Launch the dashboard
+### 7. Launch the dashboard
 
 ```bash
 python -m streamlit run app/streamlit_app.py
 ```
 
-Use the default-path local datasets/models from steps 2–4 for cohort filtering and predictions. The app checks dataset validity, feature order, and model/manifest compatibility. Without raw data or model artifacts it can display committed static EDA and model comparison snapshots; filters and predictions show setup guidance. Once dependencies and inputs are prepared, the app works offline. It does not require credentials or fit models when opened.
+Use the default-path local datasets/models from steps 2, 3, and 5 for cohort filtering and predictions. The app checks dataset validity, feature order, and model/manifest compatibility. Without raw data or model artifacts it can display committed static EDA and model comparison snapshots; filters and predictions show setup guidance. Once dependencies and inputs are prepared, the app works offline. It does not require credentials or fit models when opened.
 
 For classroom operation, see the [dashboard usability and demonstration guide](reports/dashboard_usability.md). It inventories all four pages and their controls, explains Apply/Reset and subject-specific cohort state, distinguishes saved model metrics from a hypothetical prediction, and gives a short demo sequence. Small-cohort warnings are cautions, not privacy guarantees.
 
@@ -100,7 +111,8 @@ For classroom operation, see the [dashboard usability and demonstration guide](r
 | [Data preparation](reports/data_preparation.md) | Acquisition, checksums, validation, cleaning decisions, train-only preprocessing, and reproduction limits |
 | [Data validation](reports/data_validation.md) | Recorded 395/649-row schema, missingness, duplicate, and grade-range checks |
 | [EDA](reports/eda_report.md) | Five complementary visual views and student-friendly interpretations |
-| [Statistical analysis](reports/statistical_analysis.md) | Hypotheses, assumptions, statistics, effects, multiple-testing adjustments, and limitations |
+| [Course statistical analysis](reports/course_statistical_analysis.md) | Selected CS133 G3 descriptives, four Welch t-tests, H0/H1, actual p-values, assumptions, and limitations |
+| [Supplementary statistical analysis](reports/statistical_analysis.md) | Earlier rank tests, effects, BH/BY adjustments, and limitations; preserved supporting evidence |
 | [Static visualization inventory](reports/static_visualization_audit.md) | All eleven figures, sources, axes, units, encodings, interpretations, and visual review |
 | [Model evaluation](reports/model_evaluation.md) | Split/tuning methodology, original scores, and held-out diagnostics |
 | [Bias and ethics](reports/bias_ethics.md) | Representation, observed subgroup errors, privacy, uncertainty, and responsible use |

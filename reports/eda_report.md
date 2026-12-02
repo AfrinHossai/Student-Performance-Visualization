@@ -1,5 +1,7 @@
 # Exploratory Data Analysis: UCI Student Performance
 
+The main CS133 statistical method is [the course Welch analysis](course_statistical_analysis.md), with means, medians, sample standard deviations, hypotheses, and p-values. Rank-based comparisons below remain supplementary; their results and figure annotations are preserved.
+
 ## Reproducibility
 
 Run from the repository root after installing the project and development dependencies:
@@ -83,7 +85,7 @@ The table reports sample standard deviation. Grade summaries and score-by-score 
 | Portuguese | G2 | 649 | 11.57 | 2.91 | 11.0 | 10.0–13.0 | 0–19 |
 | Portuguese | G3 | 649 | 11.91 | 3.23 | 12.0 | 10.0–14.0 | 0–19 |
 
-## Associations with final grade G3
+## Supplementary associations with final grade G3
 
 Spearman rank correlations were used for ordinal/numeric factors (`studytime`, `absences`, `failures`, `Medu`, and `Fedu`). The selected categorical factors each had two observed groups and were compared with two-sided Mann–Whitney U tests. These official data use two statistical methods; the reusable Kruskal–Wallis branch for multi-level categorical inputs was not needed. Effect sizes are Spearman rho and signed rank-biserial r. Benjamini–Hochberg q-values adjust across all 34 testable subject-by-factor comparisons; q < 0.05 defines the highlighted results below. These are associations and do not establish causal effects.
 
@@ -108,7 +110,11 @@ Spearman rank correlations were used for ordinal/numeric factors (`studytime`, `
 
 All test results and category-level G3 summaries are in `reports/tables/eda_g3_associations.csv` and `reports/tables/eda_categorical_group_summary.csv`.
 
-## Statistical analysis for a CS133 presentation
+## Selected statistical analysis for a CS133 presentation
+
+Use [the course statistical analysis](course_statistical_analysis.md) for the main presentation: mean, median, sample standard deviation, and four predefined two-sided Welch's two-sample t-tests. Within each subject, compare failures=0 versus failures≥1 and schoolsup=yes versus schoolsup=no. H0 states equal population mean G3; H1 states different population means. Report group counts and summaries, group-1-minus-group-2 mean differences, t, Welch degrees of freedom, and actual p-values. The nominal threshold is p < 0.05; four tests create a multiple-comparison risk. Independence and the sampling-mean approximation require caution with school clustering and bounded grades. Associations do not establish causation. Run `python scripts/run_course_statistics.py` to reproduce these results. Existing presentation files are preserved.
+
+## Supplementary rank-based interpretation
 
 **Why these tests?** Study time and parental education are ordered codes, absences and failures are counts, and grades are bounded with ties. Spearman asks whether higher factor ranks tend to occur with higher or lower G3 ranks; its null is rho = 0. Mann–Whitney asks whether the two recorded category groups have the same G3 distribution. Both are two-sided and avoid requiring normally distributed grades. Each comparison is within one subject. Neither test compares Mathematics students against Portuguese students as independent populations.
 

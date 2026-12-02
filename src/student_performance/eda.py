@@ -520,11 +520,11 @@ def render_statistical_analysis(associations: pd.DataFrame) -> str:
     dependence = _dependence_interpretation(sensitivity)
     methods = associations.loc[np.isfinite(associations["p_value"]), "method"].value_counts()
     method_counts = "; ".join(f"{name}: {count}" for name, count in methods.items())
-    return f"""# Statistical Analysis: Methods, Findings, and Limits
+    return f"""# Supplementary Statistical Analysis: Methods, Findings, and Limits
 
 ## Scope and audit
 
-This companion to [the EDA report](eda_report.md) addresses the CS133 criterion, **multiple appropriate tests with interpretation**. The audit reproduced all four existing EDA tables from the validated official UCI files, with no substantive numerical discrepancies. Existing observed statistics, raw p-values, BH adjustments, effect sizes, and grade summaries are preserved. Figure styling is documented in the [static visualization audit](static_visualization_audit.md). The statistical improvement adds explicit hypotheses, assumptions, interpretations, and a BY sensitivity check of the same subject-by-factor hypotheses.
+This companion to [the EDA report](eda_report.md) retains the earlier rank-based work as **supplementary analysis**. The selected main CS133 analysis uses means, medians, sample standard deviations, and four two-sided Welch t-tests with H0/H1 and actual p-values; see [the course statistical analysis](course_statistical_analysis.md). The audit reproduced all four existing EDA tables from the validated official UCI files, with no substantive numerical discrepancies. Existing observed statistics, raw p-values, BH adjustments, effect sizes, and grade summaries are preserved. Figure styling is documented in the [static visualization audit](static_visualization_audit.md). The statistical improvement adds explicit hypotheses, assumptions, interpretations, and a BY sensitivity check of the same subject-by-factor hypotheses.
 
 Mathematics has 395 records and Portuguese has 649, each with 33 columns, no missing cells, and no duplicate rows within that file; see [data validation](data_validation.md). Records may describe the same students across subjects. We analyze each file separately and neither pool records nor test a difference between subject populations. Matching the two subject sample sizes to unique student counts would be unjustified.
 
@@ -555,7 +555,7 @@ BH control requires independent tests or a suitable positive dependence structur
 
 {dependence}
 
-## Findings in presentation language
+## Supplementary findings in presentation language
 
 {findings}
 
@@ -573,7 +573,7 @@ This is exploratory observational analysis of two Portuguese secondary schools. 
 
 The [grade distributions](figures/eda_grade_distributions.png), [ordinal boxplots](figures/eda_ordinal_g3_associations.png), [absence scatterplots](figures/eda_absences_g3_associations.png), and categorical boxplots support interpretation. Boxplots display outlier markers; the tests include all observations, including recorded zero grades. No zeros are reclassified as missing or deleted. These figures report the original BH values and are not relabeled as BY findings.
 
-Run `./.venv/bin/python scripts/run_eda.py` after the documented [dataset setup](../README.md#installation-and-dataset-setup) to regenerate the EDA tables, figures, and both reports. Research calculations read only the official CSVs; small deterministic fixtures in automated tests exercise software behavior and are never substituted into research reports. Raw files are never overwritten. This analysis does not train models or modify the dashboard, model evaluation results, or presentation.
+Run `./.venv/bin/python scripts/run_eda.py` after the documented [dataset setup](../README.md#setup-and-reproduction) to regenerate the EDA tables, figures, and both reports. Research calculations read only the official CSVs; small deterministic fixtures in automated tests exercise software behavior and are never substituted into research reports. Raw files are never overwritten. This analysis does not train models or modify the dashboard, model evaluation results, or presentation.
 """
 
 
@@ -652,6 +652,8 @@ def render_eda_report(
 
     return f"""# Exploratory Data Analysis: UCI Student Performance
 
+The main CS133 statistical method is [the course Welch analysis](course_statistical_analysis.md), with means, medians, sample standard deviations, hypotheses, and p-values. Rank-based comparisons below remain supplementary; their results and figure annotations are preserved.
+
 ## Reproducibility
 
 Run from the repository root after installing the project and development dependencies:
@@ -725,7 +727,7 @@ The table reports sample standard deviation. Grade summaries and score-by-score 
 
 {grade_table}
 
-## Associations with final grade G3
+## Supplementary associations with final grade G3
 
 Spearman rank correlations were used for ordinal/numeric factors (`studytime`, `absences`, `failures`, `Medu`, and `Fedu`). The selected categorical factors each had two observed groups and were compared with two-sided Mann–Whitney U tests. These official data use two statistical methods; the reusable Kruskal–Wallis branch for multi-level categorical inputs was not needed. Effect sizes are Spearman rho and signed rank-biserial r. Benjamini–Hochberg q-values adjust across all {test_count} testable subject-by-factor comparisons; q < 0.05 defines the highlighted results below. These are associations and do not establish causal effects.
 
@@ -733,7 +735,11 @@ Spearman rank correlations were used for ordinal/numeric factors (`studytime`, `
 
 All test results and category-level G3 summaries are in `reports/tables/eda_g3_associations.csv` and `reports/tables/eda_categorical_group_summary.csv`.
 
-## Statistical analysis for a CS133 presentation
+## Selected statistical analysis for a CS133 presentation
+
+Use [the course statistical analysis](course_statistical_analysis.md) for the main presentation: mean, median, sample standard deviation, and four predefined two-sided Welch's two-sample t-tests. Within each subject, compare failures=0 versus failures≥1 and schoolsup=yes versus schoolsup=no. H0 states equal population mean G3; H1 states different population means. Report group counts and summaries, group-1-minus-group-2 mean differences, t, Welch degrees of freedom, and actual p-values. The nominal threshold is p < 0.05; four tests create a multiple-comparison risk. Independence and the sampling-mean approximation require caution with school clustering and bounded grades. Associations do not establish causation. Run `python scripts/run_course_statistics.py` to reproduce these results. Existing presentation files are preserved.
+
+## Supplementary rank-based interpretation
 
 **Why these tests?** Study time and parental education are ordered codes, absences and failures are counts, and grades are bounded with ties. Spearman asks whether higher factor ranks tend to occur with higher or lower G3 ranks; its null is rho = 0. Mann–Whitney asks whether the two recorded category groups have the same G3 distribution. Both are two-sided and avoid requiring normally distributed grades. Each comparison is within one subject. Neither test compares Mathematics students against Portuguese students as independent populations.
 

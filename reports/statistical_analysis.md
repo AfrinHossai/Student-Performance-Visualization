@@ -1,8 +1,8 @@
-# Statistical Analysis: Methods, Findings, and Limits
+# Supplementary Statistical Analysis: Methods, Findings, and Limits
 
 ## Scope and audit
 
-This companion to [the EDA report](eda_report.md) addresses the CS133 criterion, **multiple appropriate tests with interpretation**. The audit reproduced all four existing EDA tables from the validated official UCI files, with no substantive numerical discrepancies. Existing observed statistics, raw p-values, BH adjustments, effect sizes, and grade summaries are preserved. Figure styling is documented in the [static visualization audit](static_visualization_audit.md). The statistical improvement adds explicit hypotheses, assumptions, interpretations, and a BY sensitivity check of the same subject-by-factor hypotheses.
+This companion to [the EDA report](eda_report.md) retains the earlier rank-based work as **supplementary analysis**. The selected main CS133 analysis uses means, medians, sample standard deviations, and four two-sided Welch t-tests with H0/H1 and actual p-values; see [the course statistical analysis](course_statistical_analysis.md). The audit reproduced all four existing EDA tables from the validated official UCI files, with no substantive numerical discrepancies. Existing observed statistics, raw p-values, BH adjustments, effect sizes, and grade summaries are preserved. Figure styling is documented in the [static visualization audit](static_visualization_audit.md). The statistical improvement adds explicit hypotheses, assumptions, interpretations, and a BY sensitivity check of the same subject-by-factor hypotheses.
 
 Mathematics has 395 records and Portuguese has 649, each with 33 columns, no missing cells, and no duplicate rows within that file; see [data validation](data_validation.md). Records may describe the same students across subjects. We analyze each file separately and neither pool records nor test a difference between subject populations. Matching the two subject sample sizes to unique student counts would be unjustified.
 
@@ -33,7 +33,7 @@ BH control requires independent tests or a suitable positive dependence structur
 
 Of 34 testable comparisons, 16 have BH q < 0.05 and 15 have BY q < 0.05. The BH findings that do not meet the BY threshold are: Mathematics / Home address (BH q=0.03774; BY q=0.1554). The original BH results and figure labels are retained. BY checks sensitivity to dependence among tests; it does not resolve confounding, school clustering, or approximate individual p-values.
 
-## Findings in presentation language
+## Supplementary findings in presentation language
 
 - **Past class failures.** Mathematics: rho=-0.361, p=1.282e-13, BH q=1.435e-12 (below 0.05); Portuguese: rho=-0.448, p=2.047e-33, BH q=6.961e-32 (below 0.05). A negative rho means more past failures went with lower final grades; it does not mean failures caused the difference.
 
@@ -101,4 +101,4 @@ This is exploratory observational analysis of two Portuguese secondary schools. 
 
 The [grade distributions](figures/eda_grade_distributions.png), [ordinal boxplots](figures/eda_ordinal_g3_associations.png), [absence scatterplots](figures/eda_absences_g3_associations.png), and categorical boxplots support interpretation. Boxplots display outlier markers; the tests include all observations, including recorded zero grades. No zeros are reclassified as missing or deleted. These figures report the original BH values and are not relabeled as BY findings.
 
-Run `./.venv/bin/python scripts/run_eda.py` after the documented [dataset setup](../README.md#installation-and-dataset-setup) to regenerate the EDA tables, figures, and both reports. Research calculations read only the official CSVs; small deterministic fixtures in automated tests exercise software behavior and are never substituted into research reports. Raw files are never overwritten. This analysis does not train models or modify the dashboard, model evaluation results, or presentation.
+Run `./.venv/bin/python scripts/run_eda.py` after the documented [dataset setup](../README.md#setup-and-reproduction) to regenerate the EDA tables, figures, and both reports. Research calculations read only the official CSVs; small deterministic fixtures in automated tests exercise software behavior and are never substituted into research reports. Raw files are never overwritten. This analysis does not train models or modify the dashboard, model evaluation results, or presentation.

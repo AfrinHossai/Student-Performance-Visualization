@@ -233,6 +233,8 @@ reports/figures/*
 reports/tables/*
 !reports/tables/eda_*.csv
 !reports/tables/model_*.csv
+!reports/tables/course_grade_descriptives.csv
+!reports/tables/course_welch_tests.csv
 
 # Generated model artifacts
 models/artifacts/
