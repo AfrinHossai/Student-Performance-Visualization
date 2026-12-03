@@ -87,6 +87,27 @@ FEATURE_LABELS = {
 }
 
 
+def attribute_distribution(dataframe: pd.DataFrame, field: str) -> pd.DataFrame:
+    """Count the four dashboard attributes without changing source categories."""
+    labels = {
+        "sex": {"F": "F", "M": "M"},
+        "school": {"GP": "GP", "MS": "MS"},
+        "schoolsup": {"yes": "Yes", "no": "No"},
+        "failures": {0: "Zero", 1: "One or more"},
+    }
+    if field not in labels:
+        raise ValueError(f"Unsupported student attribute: {field}")
+    if dataframe.empty or field not in dataframe:
+        raise ValueError("Attribute distributions require non-empty validated records.")
+    values = dataframe[field].gt(0).astype(int) if field == "failures" else dataframe[field]
+    counts = values.value_counts().reindex(labels[field], fill_value=0)
+    return pd.DataFrame({
+        "category": list(labels[field].values()),
+        "count": counts.to_numpy(),
+        "percent": counts.to_numpy() * 100.0 / len(dataframe),
+    })
+
+
 def load_validated_subject_data(data_directory: str | Path) -> dict[str, pd.DataFrame]:
     """Load each subject file independently and enforce the repository validator."""
     root = Path(data_directory)
@@ -294,7 +315,7 @@ def grade_distribution(dataframe: pd.DataFrame, grades: Sequence[str] = GRADE_CO
 
 
 def association_summary(dataframe: pd.DataFrame, factor: str) -> pd.DataFrame:
-    """Aggregate G3 median and IQR by one supported study, absence, or parent factor."""
+    """Aggregate G3 descriptives by one supported study, absence, or parent factor."""
     if not isinstance(dataframe, pd.DataFrame) or dataframe.empty:
         raise ValueError("Association summaries require a non-empty DataFrame.")
     if factor not in ASSOCIATION_FACTORS:
@@ -304,7 +325,7 @@ def association_summary(dataframe: pd.DataFrame, factor: str) -> pd.DataFrame:
         raise ValueError("Required association column(s) are missing: " + ", ".join(missing))
     working = dataframe[[factor, "G3"]].dropna().copy()
     if working.empty:
-        return pd.DataFrame(columns=["category", "n", "mean", "median", "q1", "q3"])
+        return pd.DataFrame(columns=["category", "n", "mean", "median", "std", "q1", "q3"])
     if not pd.api.types.is_numeric_dtype(working["G3"].dtype):
         raise TypeError("G3 must be numeric for an association summary.")
     grade_values = working["G3"].to_numpy(dtype=float)
@@ -334,6 +355,7 @@ def association_summary(dataframe: pd.DataFrame, factor: str) -> pd.DataFrame:
             n="count",
             mean="mean",
             median="median",
+            std="std",
             q1=lambda values: values.quantile(0.25),
             q3=lambda values: values.quantile(0.75),
         )

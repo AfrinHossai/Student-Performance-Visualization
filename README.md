@@ -11,7 +11,7 @@ The implemented features include:
 - Main CS133 statistics: means, medians, sample standard deviations, and four predefined two-sided Welch's two-sample t-tests with hypotheses and actual p-values.
 - Supplementary Spearman and Mann–Whitney comparisons with effect sizes, BH adjustment, and a BY sensitivity check across the original 34 comparisons.
 - Separate subject-specific dummy baseline, Linear Regression, and tuned Random Forest experiments, evaluated with MAE, RMSE, and R².
-- Four dashboard pages: **Overview**, **Exploratory Analysis**, **Model Comparison**, and **Prediction Demo**. Filters and illustrative predictions use local data and existing fitted models; the app does not train models on startup.
+- Four dashboard pages in horizontal top navigation: **Overview**, **Exploratory Analysis**, **Model Comparison**, and **Prediction Demo**. A cream theme, rounded summary cards, interactive Plotly charts, and subject-specific controls support classroom exploration. Filters and illustrative predictions use local data and existing fitted models; the app does not train models on startup.
 
 ## Setup and reproduction
 
@@ -102,7 +102,9 @@ python -m streamlit run app/streamlit_app.py
 
 Use the default-path local datasets/models from steps 2, 3, and 5 for cohort filtering and predictions. The app checks dataset validity, feature order, and model/manifest compatibility. Without raw data or model artifacts it can display committed static EDA and model comparison snapshots; filters and predictions show setup guidance. Once dependencies and inputs are prepared, the app works offline. It does not require credentials or fit models when opened.
 
-For classroom operation, see the [dashboard usability and demonstration guide](reports/dashboard_usability.md). It inventories all four pages and their controls, explains Apply/Reset and subject-specific cohort state, distinguishes saved model metrics from a hypothetical prediction, and gives a short demo sequence. Small-cohort warnings are cautions, not privacy guarantees.
+Use the **Navigate** radio at the top; there is no sidebar page navigation or data-status checklist. Overview separates actually loaded subject counts from expected archive counts, adds mean/median/sample-SD G3 cards, and shows four categorical donuts (recorded sex, school, school support, and zero versus one or more failures). Its saved Welch comparisons retain the course research findings. EDA keeps subject-specific Apply/Reset cohorts, G1/G2/G3 distributions, and five comparisons with mean bars, sample-SD whiskers, median markers, and group sizes. Model Comparison supports metric and model-subset selection over the saved scores. Prediction Demo retains all 29 inputs, three saved model choices per subject, validation, and the **Estimate final grade** button. Subject and applied-filter choices persist during the session, as do submitted hypothetical profiles and comparison settings.
+
+For classroom operation and recovery instructions, see the [dashboard usability and demonstration guide](reports/dashboard_usability.md). The full suite passes 146 tests, with additional checks against real validated data and all six saved artifacts. Original predictions, research tables, and all eleven static figures are unchanged. Visual browser, keyboard, and narrow-window/projector review remains unverified because browser/computer access was unavailable. Small-cohort warnings are cautions, not privacy guarantees.
 
 ## Data preparation and research documentation
 

@@ -96,9 +96,61 @@ def environment(subject_csv_directory, tmp_path, monkeypatch):
 
 def _app(page):
     app = AppTest.from_file(APP, default_timeout=20).run()
-    app.sidebar.radio[0].set_value(page).run()
+    app.radio(key="page_navigation").set_value(page).run()
     assert not app.exception
     return app
+
+
+def test_top_navigation_has_four_destinations_and_no_sidebar_checklist(environment):
+    app = _app("Overview")
+    navigation = app.radio(key="page_navigation")
+    assert navigation.proto.horizontal
+    assert navigation.label == "Navigate"
+    assert navigation.options == ["Overview", "Exploratory Analysis", "Model Comparison", "Prediction Demo"]
+    assert not app.sidebar.radio and not app.sidebar.markdown
+    for page in navigation.options:
+        app.radio(key="page_navigation").set_value(page).run()
+        assert not app.exception
+        visible = " ".join(item.value for item in app.markdown)
+        for message in ("Both datasets validated", "Saved metrics loaded", "Saved model files available"):
+            assert message not in visible
+
+
+def test_overview_subject_cards_and_donuts_use_only_selected_validated_records(environment):
+    app = _app("Overview")
+    for subject in logic.SUBJECTS:
+        app.selectbox(key="overview_subject").set_value(subject).run()
+        source = environment.frames[subject]
+        assert [m.value for m in app.metric[:2]] == ["395", "649"]
+        assert [m.value for m in app.metric[2:]] == [
+            f"{source.G3.mean():.2f} / 20", f"{source.G3.median():.2f} / 20",
+            f"{source.G3.std(ddof=1):.2f} points",
+        ]
+        plots = _plots(app)
+        assert len(plots) == 5
+        assert _array(plots[0]["data"][0]["customdata"]).sum() == len(source)
+        for plot, field in zip(plots[1:], ("sex", "school", "schoolsup", "failures")):
+            trace = plot["data"][0]
+            expected = logic.attribute_distribution(source, field)
+            assert trace["type"] == "pie" and trace["hole"] > 0
+            assert list(trace["labels"]) == expected.category.tolist()
+            np.testing.assert_array_equal(_array(trace["values"]), expected["count"])
+            assert _array(trace["values"]).sum() == len(source)
+            assert "%{value" in trace["hovertemplate"] and "%{percent" in trace["hovertemplate"]
+    app.radio(key="page_navigation").set_value("Model Comparison").run()
+    app.radio(key="page_navigation").set_value("Overview").run()
+    assert app.selectbox(key="overview_subject").value == "Portuguese"
+
+
+def test_unavailable_overview_does_not_display_archive_counts_as_loaded_students(environment, monkeypatch):
+    def missing(*args):
+        raise FileNotFoundError("Restore official source files")
+    monkeypatch.setattr(logic, "load_validated_subject_data", missing)
+    app = _app("Overview")
+    assert [m.value for m in app.metric] == ["Unavailable", "Unavailable"]
+    assert not _plots(app)
+    assert any("Archive expects 395" in item.value for item in app.caption)
+    assert any("Overview charts require" in item.value for item in app.warning)
 
 
 def test_apply_all_filters_reset_and_subject_navigation_preserve_committed_cohorts(environment):
@@ -123,14 +175,14 @@ def test_apply_all_filters_reset_and_subject_navigation_preserve_committed_cohor
     app.selectbox(key="eda_subject").set_value("Portuguese").run()
     assert app.metric[0].value == "649"
     assert "Portuguese" in _plots(app)[0]["layout"]["title"]["text"]
-    app.sidebar.radio[0].set_value("Overview").run()
-    app.sidebar.radio[0].set_value("Exploratory Analysis").run()
+    app.radio(key="page_navigation").set_value("Overview").run()
+    app.radio(key="page_navigation").set_value("Exploratory Analysis").run()
     assert app.selectbox(key="eda_subject").value == "Portuguese"
     assert app.metric[0].value == "649"
     app.selectbox(key="eda_subject").set_value("Mathematics").run()
     assert app.metric[0].value == str(len(expected))
-    app.sidebar.radio[0].set_value("Overview").run()
-    app.sidebar.radio[0].set_value("Exploratory Analysis").run()
+    app.radio(key="page_navigation").set_value("Overview").run()
+    app.radio(key="page_navigation").set_value("Exploratory Analysis").run()
     assert app.metric[0].value == str(len(expected))
     _button(app, "Reset filters").click().run()
     assert not app.exception
@@ -202,6 +254,47 @@ def test_metric_and_subject_switches_use_saved_values(environment):
                 assert min(_array(plot["data"][0]["y"])) < 0
 
 
+def test_model_comparison_selection_empty_state_and_navigation_restore(environment):
+    app = _app("Model Comparison")
+    app.multiselect(key="compare_models_Mathematics").set_value(["Random Forest"]).run()
+    app.selectbox(key="metric_chart_select").set_value("rmse").run()
+    assert list(_plots(app)[0]["data"][0]["x"]) == ["Random Forest"]
+    np.testing.assert_array_equal(_array(_plots(app)[0]["data"][0]["y"]), [3.0])
+    app.radio(key="page_navigation").set_value("Overview").run()
+    app.radio(key="page_navigation").set_value("Model Comparison").run()
+    assert app.multiselect(key="compare_models_Mathematics").value == ["Random Forest"]
+    assert app.selectbox(key="metric_chart_select").value == "rmse"
+    app.multiselect(key="compare_models_Mathematics").set_value([]).run()
+    assert not _plots(app) and not app.exception
+    assert any("at least one model" in item.value for item in app.info)
+    app.multiselect(key="compare_models_Mathematics").set_value(list(logic.MODEL_ORDER)).run()
+    assert len(_array(_plots(app)[0]["data"][0]["y"])) == 3
+
+
+def test_submitted_hypothetical_profile_and_model_are_restored_after_navigation(environment):
+    app = _app("Prediction Demo")
+    app.selectbox(key="prediction_model_Mathematics").set_value("Linear Regression").run()
+    prefix = "prediction_Mathematics_Linear Regression_"
+    app.selectbox(key=prefix + "age").set_value(17)
+    app.selectbox(key=prefix + "studytime").set_value(3)
+    _button(app, "Estimate final grade").click().run()
+    app.radio(key="page_navigation").set_value("Overview").run()
+    app.radio(key="page_navigation").set_value("Prediction Demo").run()
+    assert app.selectbox(key="prediction_model_Mathematics").value == "Linear Regression"
+    assert app.selectbox(key=prefix + "age").value == 17
+    assert app.selectbox(key=prefix + "studytime").value == 3
+    assert not app.success  # A result requires a fresh submission after navigation.
+
+
+def test_missing_single_model_warns_and_keeps_other_evaluated_choices(environment):
+    environment.paths["Mathematics", "Random Forest"].unlink()
+    app = _app("Prediction Demo")
+    assert app.selectbox(key="prediction_model_Mathematics").options == ["Dummy baseline", "Linear Regression"]
+    assert any("Unavailable for Mathematics: Random Forest" in item.value for item in app.warning)
+    _button(app, "Estimate final grade").click().run()
+    assert not app.exception and environment.predictions[-1][1] == "Linear Regression"
+
+
 def test_all_six_prediction_choices_have_exact_29_inputs_and_matching_metrics(environment):
     app = _app("Prediction Demo")
     for subject in logic.SUBJECTS:
@@ -237,7 +330,7 @@ def test_missing_raw_data_uses_labeled_snapshot_and_blocks_prediction(environmen
     assert "committed snapshot" in _plots(app)[0]["layout"]["title"]["text"]
     assert _array(_plots(app)[0]["data"][0]["customdata"]).sum() == 649
     assert not app.slider
-    app.sidebar.radio[0].set_value("Prediction Demo").run()
+    app.radio(key="page_navigation").set_value("Prediction Demo").run()
     assert not app.exception and not app.button
     assert any("validated raw subject files" in item.value for item in app.info)
 
@@ -260,8 +353,33 @@ def test_unavailable_prediction_dependencies_never_invent_estimates(environment,
         _button(app, "Estimate final grade").click().run()
         assert any("saved model" in item.value for item in app.error)
     if missing == "metrics":
-        app.sidebar.radio[0].set_value("Model Comparison").run()
+        app.radio(key="page_navigation").set_value("Model Comparison").run()
         assert not _plots(app)
         assert any("Model metrics are unavailable" in item.value for item in app.warning)
     assert not app.exception and not environment.predictions
     assert not any("estimated G3" in item.value for item in app.success)
+
+
+def test_saved_course_findings_match_original_table_and_missing_table_has_recovery(environment, monkeypatch):
+    app = _app("Overview")
+    saved = pd.read_csv(APP.parents[1] / "reports" / "tables" / "course_welch_tests.csv")
+    for subject in logic.SUBJECTS:
+        app.selectbox(key="overview_subject").set_value(subject).run()
+        visible = " ".join(item.value for item in app.markdown)
+        tables = [item.value for item in app.dataframe]
+        for index, row in enumerate(saved.loc[saved.subject == subject].itertuples()):
+            assert f"p = {row.p_value:.6g}" in visible
+            assert f"{row.mean_difference:.3f} grade points" in visible
+            assert tables[index]["n"].tolist() == [row.n_1, row.n_2]
+            assert tables[index]["Mean G3"].tolist() == [f"{row.mean_1:.3f}", f"{row.mean_2:.3f}"]
+        assert "nominal, unadjusted" in visible
+        assert "Associations do not establish causation" in visible
+    original_read = pd.read_csv
+    def missing_course(path, *args, **kwargs):
+        if Path(path).name == "course_welch_tests.csv":
+            raise FileNotFoundError("Course table intentionally unavailable")
+        return original_read(path, *args, **kwargs)
+    monkeypatch.setattr(pd, "read_csv", missing_course)
+    app.run()
+    assert not app.exception
+    assert any("Restore reports/tables/course_welch_tests.csv" in item.value for item in app.warning)

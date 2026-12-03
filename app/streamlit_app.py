@@ -13,7 +13,6 @@ import numpy as np
 import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
-from pandas.api.types import is_numeric_dtype
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 if str(PROJECT_ROOT / "src") not in sys.path:
@@ -32,6 +31,7 @@ from student_performance.dashboard_logic import (  # noqa: E402
     STUDYTIME_LABELS,
     SUBJECTS,
     association_summary,
+    attribute_distribution,
     build_prediction_frame,
     cohort_filter_defaults,
     filter_subject_data,
@@ -50,76 +50,52 @@ st.set_page_config(
     page_title="Student Performance Explorer",
     page_icon="📚",
     layout="wide",
-    initial_sidebar_state="expanded",
+    initial_sidebar_state="collapsed",
 )
 
 st.markdown(
     """
     <style>
     :root { color-scheme: light; }
-    .stApp, [data-testid="stAppViewContainer"] { background: #f6f8fb; color: #17212f; }
-    [data-testid="stSidebar"] { background: #edf2f7; }
-    [data-testid="stSidebar"] [data-testid="stMarkdownContainer"],
-    [data-testid="stSidebar"] [data-testid="stMarkdownContainer"] h1,
-    [data-testid="stSidebar"] [data-testid="stMarkdownContainer"] h2,
-    [data-testid="stSidebar"] [data-testid="stMarkdownContainer"] h3,
-    [data-testid="stSidebar"] [data-testid="stMarkdownContainer"] p,
-    [data-testid="stSidebar"] [data-testid="stCaptionContainer"],
-    [data-testid="stSidebar"] [data-testid="stCaptionContainer"] p,
-    [data-testid="stSidebar"] [data-testid="stRadio"] label,
-    [data-testid="stSidebar"] [data-testid="stRadio"] label p,
-    [data-testid="stSidebar"] [data-testid="stRadio"] label span {
-        color: #17212f;
+    .stApp, [data-testid="stAppViewContainer"] { background: #faf7ef; color: #26352e; }
+    [data-testid="stHeader"] { background: #faf7ef; }
+    .block-container { max-width: 1440px; padding-top: 1.6rem; padding-bottom: 3rem; }
+    html, body, [data-testid="stApp"] {
+        font-family: "Source Sans Pro", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
     }
-    [data-testid="stSidebar"] [data-testid="stCaptionContainer"],
-    [data-testid="stSidebar"] [data-testid="stCaptionContainer"] p { color: #48596b; }
-    [data-testid="stSidebar"] [data-testid="stRadio"] label {
-        border-radius: 9px; margin: .12rem 0; padding: .4rem .55rem;
-    }
-    [data-testid="stSidebar"] [data-testid="stRadio"] label:hover {
-        background: #e0e9f0;
-    }
-    [data-testid="stSidebar"] [data-testid="stRadio"] label:focus-within {
-        outline: 2px solid #005a8b; outline-offset: 1px;
-    }
-    [data-testid="stSidebar"] [data-testid="stRadio"] label:has(input:checked),
-    [data-testid="stSidebar"] [data-testid="stRadio"] label:has([aria-checked="true"]) {
-        background: #d9ebf5; box-shadow: inset 4px 0 0 #0072b2;
-    }
-    [data-testid="stSidebar"] [data-testid="stRadio"] label:has(input:checked) p,
-    [data-testid="stSidebar"] [data-testid="stRadio"] label:has([aria-checked="true"]) p {
-        color: #12304a; font-weight: 700;
-    }
-    [data-testid="stMain"] { color: #17212f; }
-    [data-testid="stMain"] [data-testid="stCaptionContainer"],
-    [data-testid="stMain"] [data-testid="stCaptionContainer"] p { color: #526477; }
-    .block-container { max-width: 1440px; padding-top: 1.7rem; padding-bottom: 3rem; }
-    html, body, [class*="css"] { font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; }
+    [data-testid="stCaptionContainer"], [data-testid="stCaptionContainer"] p { color: #526158; }
+    .sp-brand { color: #526158; font-size: .9rem; font-weight: 700; letter-spacing: .1em; margin-bottom: .4rem; }
     .sp-hero {
-        background: linear-gradient(115deg, #12304a 0%, #1c5573 66%, #287b84 100%);
-        color: #ffffff; padding: 1.7rem 2rem; border-radius: 18px; margin-bottom: 1.25rem;
-        box-shadow: 0 12px 30px rgba(18, 48, 74, .14);
+        background: #f1eddc; border: 1px solid #dedbc9; border-left: 6px solid #43745b;
+        padding: 1.35rem 1.7rem; border-radius: 18px; margin: .6rem 0 1.2rem;
     }
-    .sp-hero h1 { margin: 0 0 .35rem 0; font-size: clamp(1.8rem, 3vw, 2.55rem); }
-    .sp-hero p { margin: .15rem 0 0 0; color: #edf7fa; font-size: 1.03rem; }
-    .sp-card {
-        background: #ffffff; border: 1px solid #dce5ed; border-radius: 14px;
-        padding: 1rem 1.15rem; min-height: 135px;
+    .sp-hero h1 { color: #26352e; margin: 0 0 .35rem; font-size: clamp(1.8rem, 3vw, 2.55rem); font-weight: 700; }
+    .sp-hero p { margin: .15rem 0 0; color: #485a4e; font-size: 1.05rem; max-width: 72ch; }
+    [data-testid="stVerticalBlockBorderWrapper"] > div { border-radius: 16px; }
+    [data-testid="stVerticalBlockBorderWrapper"]:has([data-testid="stPlotlyChart"]) > div { background: #ffffff; }
+    div[data-testid="stMetric"] {
+        background: #fffdf8; color: #26352e; border: 1px solid #dedbcf;
+        border-top: 4px solid #c29735; border-radius: 16px; padding: 1rem 1.15rem;
     }
-    .sp-card h3 { margin-top: .1rem; color: #12304a; font-size: 1.05rem; }
-    .sp-card p { color: #425466; margin-bottom: .25rem; }
-    .sp-muted { color: #526477; font-size: .92rem; }
-    div[data-testid="stMetric"] { background: #ffffff; color: #17212f; border: 1px solid #dce5ed; border-radius: 12px; padding: .8rem 1rem; }
-    div[data-testid="stMetricLabel"] *, div[data-testid="stMetricDelta"] { color: #48596b; }
-    div[data-testid="stMetricValue"] * { color: #17212f; }
+    [data-testid="stColumn"]:nth-child(2) [data-testid="stMetric"] { border-top-color: #43745b; }
+    [data-testid="stColumn"]:nth-child(3) [data-testid="stMetric"] { border-top-color: #b65d32; }
+    div[data-testid="stMetricLabel"] *, div[data-testid="stMetricDelta"] { color: #526158; }
+    div[data-testid="stMetricValue"] * { color: #26352e; }
+    [data-testid="stRadio"] > div[role="radiogroup"] { gap: .45rem 1.2rem; flex-wrap: wrap; }
+    [data-testid="stRadio"] label { padding: .45rem .65rem; border-radius: 10px; }
+    [data-testid="stRadio"] label:hover { background: #eee8d7; }
+    [data-testid="stRadio"] label:has(input:checked) { background: #e3ecdf; }
+    [data-testid="stRadio"] label:focus-within, button:focus-visible {
+        outline: 3px solid #34664e; outline-offset: 3px;
+    }
     [data-baseweb="select"] > div, [data-baseweb="input"] > div {
-        background: #ffffff; border-color: #9aa9b7; color: #17212f;
+        background: #fffdf8; border-color: #87958b; color: #26352e;
     }
-    [data-baseweb="select"] *, [data-baseweb="input"] input { color: #17212f; }
+    [data-testid="stForm"] { background: #fffdf8; border-radius: 16px; }
     @media (max-width: 640px) {
         .block-container { padding: 1rem; }
         .sp-hero { padding: 1rem; }
-        .sp-card { min-height: auto; }
+        [data-testid="stRadio"] label { padding: .4rem .2rem; }
     }
     </style>
     """,
@@ -130,11 +106,14 @@ st.markdown(
 DATA_DIR = PROJECT_ROOT / "data" / "raw"
 REPORT_DIR = PROJECT_ROOT / "reports"
 TABLE_DIR = REPORT_DIR / "tables"
-FIGURE_DIR = REPORT_DIR / "figures"
 METRICS_PATH = TABLE_DIR / "model_metrics.csv"
 MANIFEST_PATH = PROJECT_ROOT / "models" / "artifacts" / "model_artifact_manifest.json"
 ARTIFACT_DIR = MANIFEST_PATH.parent
-TEXT_COLOR = "#17212f"
+TEXT_COLOR = "#26352e"
+GREEN = "#43745b"
+ORANGE = "#b65d32"
+GOLD = "#c29735"
+BLUE = "#466e91"
 CHART_FONT = "Inter, ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif"
 
 
@@ -142,24 +121,26 @@ def _style_chart(figure: go.Figure) -> go.Figure:
     """Apply consistent high-contrast text and grid colors to Plotly charts."""
     figure.update_layout(
         template="plotly_white",
-        font={"family": CHART_FONT, "color": TEXT_COLOR, "size": 13},
+        font={"family": CHART_FONT, "color": TEXT_COLOR, "size": 14},
         title_font={"family": CHART_FONT, "color": TEXT_COLOR, "size": 17},
         paper_bgcolor="#ffffff",
         plot_bgcolor="#ffffff",
         legend={"font": {"color": TEXT_COLOR}},
     )
     figure.update_xaxes(
+        automargin=True,
         color=TEXT_COLOR,
         tickfont={"color": TEXT_COLOR},
         title_font={"color": TEXT_COLOR},
-        gridcolor="#e1e7ed",
+        gridcolor="#e8e9e2",
         zerolinecolor="#9aa9b7",
     )
     figure.update_yaxes(
+        automargin=True,
         color=TEXT_COLOR,
         tickfont={"color": TEXT_COLOR},
         title_font={"color": TEXT_COLOR},
-        gridcolor="#e1e7ed",
+        gridcolor="#e8e9e2",
         zerolinecolor="#9aa9b7",
     )
     return figure
@@ -173,7 +154,8 @@ def _responsive_width_kwargs(function: Any) -> dict[str, Any]:
 
 
 def _show_plotly(figure: go.Figure, *, key: str) -> None:
-    st.plotly_chart(figure, key=key, **_responsive_width_kwargs(st.plotly_chart))
+    st.plotly_chart(figure, key=key, config={"displaylogo": False, "responsive": True},
+                    **_responsive_width_kwargs(st.plotly_chart))
 
 
 def _show_dataframe(dataframe: pd.DataFrame, **kwargs: Any) -> None:
@@ -265,22 +247,10 @@ def _hero(title: str, subtitle: str) -> None:
     )
 
 
-def _format_factor_value(factor: str, value: Any) -> str:
-    try:
-        code = int(value)
-    except (TypeError, ValueError):
-        return str(value)
-    if factor == "studytime":
-        return STUDYTIME_LABELS.get(code, str(value))
-    if factor in ("Medu", "Fedu"):
-        return EDUCATION_LABELS.get(code, str(value))
-    return str(value)
-
-
 def _grade_figure(
     distribution: pd.DataFrame, subject: str, *, cohort_label: str = "filtered cohort"
 ) -> go.Figure:
-    colors = {"G1": "#56B4E9", "G2": "#E69F00", "G3": "#0072B2"}
+    colors = {"G1": BLUE, "G2": GOLD, "G3": GREEN}
     figure = go.Figure()
     for grade in GRADE_COLUMNS:
         values = distribution.loc[distribution["grade"] == grade]
@@ -297,10 +267,10 @@ def _grade_figure(
             )
         )
     figure.update_layout(
-        title=f"{subject}: grade distributions · {cohort_label}",
+        title=f"{subject} · grade distribution<br><sup>{cohort_label}</sup>",
         barmode="group",
         xaxis_title="Grade (0–20)",
-        yaxis_title="Share of records within grade period (%)",
+        yaxis_title="Records within grade period (%)",
         xaxis={"dtick": 2, "range": [-0.7, 20.7]},
         yaxis={"rangemode": "tozero"},
         legend_title="Grade period",
@@ -315,31 +285,100 @@ def _association_figure(summary: pd.DataFrame, subject: str, factor: str) -> go.
     if summary.empty:
         figure.add_annotation(text="No observations for this factor after filtering", showarrow=False)
     else:
-        upper_error = (summary["q3"] - summary["median"]).clip(lower=0)
-        lower_error = (summary["median"] - summary["q1"]).clip(lower=0)
+        spread = summary["std"].fillna(0)
         figure.add_trace(
             go.Bar(
                 x=[f"{row.category}<br>(n={int(row.n)})" for row in summary.itertuples()],
-                y=summary["median"],
-                marker_color="#0072B2" if subject == "Mathematics" else "#D55E00",
-                error_y={"type": "data", "array": upper_error, "arrayminus": lower_error, "symmetric": False, "thickness": 1.2, "width": 4, "color": "#283747"},
-                customdata=summary[["n", "q1", "q3", "mean"]].to_numpy(),
+                y=summary["mean"],
+                name="Mean ± sample SD",
+                marker_color=GREEN if subject == "Mathematics" else ORANGE,
+                error_y={"type": "data", "array": spread, "thickness": 1.2, "width": 4, "color": TEXT_COLOR},
+                customdata=summary[["n", "median", "std"]].to_numpy(),
                 hovertemplate=(
-                    "%{x}<br>Median G3 %{y:.1f}<br>Middle 50%: %{customdata[1]:.1f}–%{customdata[2]:.1f}"
-                    "<br>Mean G3 %{customdata[3]:.1f}<br>Filtered records n=%{customdata[0]}<extra></extra>"
+                    "%{x}<br>Mean G3 %{y:.2f}<br>Median %{customdata[1]:.2f}"
+                    "<br>Sample SD %{customdata[2]:.2f}<br>Filtered records n=%{customdata[0]}<extra></extra>"
                 ),
             )
         )
+        figure.add_trace(go.Scatter(
+            x=[f"{row.category}<br>(n={int(row.n)})" for row in summary.itertuples()],
+            y=summary["median"], name="Median", mode="markers",
+            marker={"symbol": "diamond", "size": 9, "color": TEXT_COLOR},
+            hovertemplate="%{x}<br>Median G3 %{y:.2f}<extra></extra>",
+        ))
     figure.update_layout(
-        title=f"{subject}: G3 across {FACTOR_LABELS[factor].lower()} groups",
+        title=f"{subject} · final grade G3",
         xaxis_title=FACTOR_LABELS[factor],
-        yaxis_title="Final grade G3 (0–20); bar = median, whiskers = IQR",
-        yaxis={"range": [-0.5, 20.5], "dtick": 2},
+        yaxis_title="Final grade G3 (grade points)",
+        yaxis={"rangemode": "tozero", "dtick": 2},
         template="plotly_white",
         margin={"l": 20, "r": 20, "t": 65, "b": 40},
-        showlegend=False,
+        legend={"orientation": "h", "y": -0.35},
     )
     return _style_chart(figure)
+
+
+def _grade_summary_cards(frame: pd.DataFrame, subject: str) -> None:
+    st.caption(f"{subject} · n={len(frame):,} · final grade G3 on a 0–20 scale")
+    cards = st.columns(3)
+    cards[0].metric("Mean G3", f"{frame['G3'].mean():.2f} / 20")
+    cards[1].metric("Median G3", f"{frame['G3'].median():.2f} / 20")
+    sd = frame["G3"].std(ddof=1)
+    cards[2].metric("Sample standard deviation", f"{sd:.2f} points" if pd.notna(sd) else "Not defined (n < 2)")
+
+
+def _attribute_figure(frame: pd.DataFrame, subject: str, field: str) -> go.Figure:
+    distribution = attribute_distribution(frame, field)
+    figure = go.Figure(go.Pie(
+        labels=distribution["category"], values=distribution["count"],
+        hole=0.68, sort=False, direction="clockwise",
+        marker={"colors": [GREEN, GOLD] if field in ("sex", "schoolsup") else [BLUE, ORANGE],
+                "line": {"color": "#ffffff", "width": 3}},
+        texttemplate="%{label}<br>%{value:,} · %{percent:.1%}",
+        textposition="outside", textfont={"color": TEXT_COLOR, "size": 14},
+        hovertemplate=subject + "<br>%{label}<br>%{value:,} records · %{percent:.1%}<extra></extra>",
+    ))
+    figure.update_layout(
+        height=330, margin={"l": 65, "r": 65, "t": 25, "b": 25}, showlegend=False,
+        annotations=[{"text": f"<b>{len(frame):,}</b><br>records", "x": 0.5, "y": 0.5,
+                      "showarrow": False, "font": {"size": 20, "color": TEXT_COLOR}}],
+    )
+    return _style_chart(figure)
+
+
+def _render_course_findings(subject: str, *, expanded: bool = False) -> None:
+    """Display the original course tests verbatim in value, never rerun inference."""
+    with st.expander(f"Course comparisons · {subject} · saved Welch results", expanded=expanded):
+        st.caption("Full-subject research results, unaffected by cohort filters. Values below are rounded for display; original tables retain full precision.")
+        try:
+            tests = pd.read_csv(TABLE_DIR / "course_welch_tests.csv")
+            columns = ["group_1", "group_2", "n_1", "n_2", "mean_1", "mean_2", "median_1", "median_2",
+                       "std_1", "std_2", "mean_difference", "statistic", "degrees_of_freedom", "p_value", "status"]
+            rows = tests.loc[tests["subject"] == subject, ["factor", *columns]]
+            if len(rows) != 2 or set(rows["factor"]) != {"failures", "schoolsup"} or not rows["status"].eq("tested").all():
+                raise ValueError("Expected the two saved, tested course comparisons for this subject.")
+            numeric = rows[[c for c in columns if c not in ("group_1", "group_2", "status")]].apply(pd.to_numeric, errors="raise")
+            if not np.isfinite(numeric.to_numpy()).all():
+                raise ValueError("Saved course statistics contain missing or non-finite values.")
+            rows[numeric.columns] = numeric
+            for row in rows.itertuples(index=False):
+                st.markdown(f"**{row.group_1} versus {row.group_2}**")
+                groups = pd.DataFrame([
+                    {"Group": getattr(row, f"group_{i}"), "n": int(getattr(row, f"n_{i}")),
+                     "Mean G3": f"{getattr(row, f'mean_{i}'):.3f}",
+                     "Median G3": f"{getattr(row, f'median_{i}'):.3f}",
+                     "Sample SD": f"{getattr(row, f'std_{i}'):.3f}"} for i in (1, 2)
+                ])
+                _show_dataframe(groups, hide_index=True)
+                st.markdown(f"Mean difference (group 1 − group 2): **{row.mean_difference:.3f} grade points** · "
+                            f"t = {row.statistic:.3f} · df = {row.degrees_of_freedom:.3f} · **p = {row.p_value:.6g}**")
+            st.markdown("**Welch's two-sided t-test:** H0: population mean G3 grades are equal; H1: they differ. "
+                        "All four saved comparisons reject H0 at nominal, unadjusted α = 0.05. Four tests carry a multiple-comparison risk. "
+                        "Independent records are assumed; school clustering is unverified. Bounded grades, confounding, and unequal groups limit interpretation. "
+                        "Associations do not establish causation; lower grades in a support group do not show that support harms achievement.")
+            st.caption("See reports/course_statistical_analysis.md for assumptions and full-precision findings. Earlier rank analyses remain supplementary in reports/statistical_analysis.md.")
+        except (OSError, ValueError, KeyError, pd.errors.ParserError) as exc:
+            st.warning(f"Saved course comparisons are unavailable: {exc}. Restore reports/tables/course_welch_tests.csv from the repository; see README course statistics setup.")
 
 
 def _render_overview(
@@ -360,28 +399,40 @@ def _render_overview(
     sample_columns = st.columns(2)
     for column, subject in zip(sample_columns, SUBJECTS):
         filename = "student-mat.csv" if subject == "Mathematics" else "student-por.csv"
-        count = len(frames[subject]) if frames and subject in frames else EXPECTED_ROW_COUNTS[filename]
-        if frames and subject in frames:
-            status = "loaded and validated"
-        else:
-            filename_path = DATA_DIR / filename
-            status = (
-                "expected archive count; complete local validation unavailable"
-                if filename_path.is_file()
-                else "expected archive count; local file unavailable"
-            )
-        column.metric(f"{subject} records", f"{count:,}")
-        column.caption(status)
+        loaded = frames is not None and subject in frames
+        column.metric(f"{subject} students · records", f"{len(frames[subject]):,}" if loaded else "Unavailable")
+        column.caption(
+            f"{len(frames[subject]):,} loaded and validated · archive expects {EXPECTED_ROW_COUNTS[filename]:,} records"
+            if loaded else f"Archive expects {EXPECTED_ROW_COUNTS[filename]:,} records; no validated records loaded."
+        )
+    st.caption("Each count refers to one subject file. Some students appear in both; these are not additive unique-student counts.")
 
-    st.subheader("Project objectives")
-    columns = st.columns(3)
-    cards = [
-        ("Explore", "Inspect grade distributions and selected associations with study time, absences, failures, and parental education."),
-        ("Compare", "Review held-out DummyRegressor, Linear Regression, and Random Forest scores for each subject."),
-        ("Demonstrate", "Use saved, evaluated subject-specific models for illustrative early prediction of G3."),
-    ]
-    for column, (title, body) in zip(columns, cards):
-        column.markdown(f'<div class="sp-card"><h3>{title}</h3><p>{body}</p></div>', unsafe_allow_html=True)
+    if frames:
+        subject = _subject_selector("Overview subject", "overview_subject")
+        frame = frames[subject]
+        _grade_summary_cards(frame, subject)
+        with st.container(border=True):
+            st.subheader(f"Final grades · {subject}")
+            st.caption(f"G3 is the final grade on a 0–20 scale. Hover for counts and percentages across all {len(frame):,} validated records.")
+            _show_plotly(_grade_figure(grade_distribution(frame, ["G3"]), subject,
+                                     cohort_label=f"full subject, n={len(frame)}"), key=f"overview_grades_{subject}")
+        st.subheader(f"Who is in this subject? · {subject}")
+        st.caption("Each donut describes the full selected subject file. Labels include counts and percentages; these attributes do not explain why grades differ.")
+        fields = [("sex", "Recorded sex"), ("school", "School"),
+                  ("schoolsup", "Extra school support"), ("failures", "Past failures")]
+        for offset in (0, 2):
+            columns = st.columns(2)
+            for column, (field, label) in zip(columns, fields[offset:offset + 2]):
+                with column, st.container(border=True):
+                    st.subheader(label)
+                    _show_plotly(_attribute_figure(frame, subject, field), key=f"attribute_{subject}_{field}")
+                    distribution = attribute_distribution(frame, field)
+                    st.caption(" · ".join(f"{row.category}: {row.count:,} ({row.percent:.1f}%)" for row in distribution.itertuples()))
+        st.caption("F/M are the dataset's recorded sex categories, not a measure of gender identity. School codes: GP and MS. Failures are grouped as zero versus one or more only in these donuts and the saved Welch comparison.")
+        _render_course_findings(subject)
+    else:
+        st.warning(f"Overview charts require both validated UCI files. {data_error or 'Local files unavailable.'} Restore the official files with the command below.")
+        st.code("python scripts/download_data.py", language="bash")
 
     st.subheader("Research boundaries")
     st.markdown(
@@ -406,17 +457,14 @@ def _render_overview(
             "Download the bias and ethics report", ethics_report.read_text(encoding="utf-8"),
             file_name="bias_ethics.md", mime="text/markdown",
         )
-    with st.expander("Data and model availability"):
+    with st.expander("Technical notes and setup"):
+        st.caption("Validation runs before interactive charts are shown. Model scores come from reports/tables/model_metrics.csv; predictions use trusted local artifacts.")
         if data_error:
             st.warning(f"Interactive analysis needs both locally validated files. {data_error}")
             st.code("python scripts/download_data.py", language="bash")
-        else:
-            st.success("Both local subject files passed the repository schema and quality checks.")
         if metrics_error:
             st.info("Model metrics are not available. Run the experiment command after downloading the data.")
             st.code("./.venv/bin/python scripts/run_model_experiments.py", language="bash")
-        elif metrics is not None:
-            st.success("Held-out model metrics are loaded from reports/tables/model_metrics.csv.")
         st.caption("Raw files and fitted artifacts stay local and are excluded from Git. The model artifacts are not retrained when this app starts.")
 
 
@@ -505,29 +553,34 @@ def _render_interactive_eda(frames: dict[str, pd.DataFrame]) -> None:
     if len(filtered) < 20:
         st.warning("This cohort has fewer than 20 records. Summaries are unstable and may reveal individual values; broaden or reset filters and do not publish tiny-cohort views. This is not a privacy guarantee.")
 
+    _grade_summary_cards(filtered, subject)
     selected_grades = st.multiselect(
-        "Grade periods", GRADE_COLUMNS, default=["G3"], key=f"grades_{subject}"
+        "Grade periods", GRADE_COLUMNS,
+        default=st.session_state.get(f"saved_grades_{subject}", ["G3"]), key=f"grades_{subject}"
     )
+    st.session_state[f"saved_grades_{subject}"] = selected_grades
     if not selected_grades:
         st.warning("Select at least one grade period to display its distribution.")
     else:
         try:
             distribution = grade_distribution(filtered, selected_grades)
-            _show_plotly(_grade_figure(distribution, subject, cohort_label=f"filtered cohort, n={len(filtered)}"), key=f"grade_plot_{subject}")
+            with st.container(border=True):
+                _show_plotly(_grade_figure(distribution, subject, cohort_label=f"filtered cohort, n={len(filtered)}"), key=f"grade_plot_{subject}")
         except ValueError as exc:
             st.error(f"Could not summarize the selected grades: {exc}")
 
     st.subheader("Associations with final grade G3")
-    st.caption("Bars show group medians; whiskers show the interquartile range. These associations are descriptive, not causal.")
+    st.caption("Bars show mean G3; whiskers show ± one sample standard deviation and diamonds show medians. SD describes spread, not confidence in the mean. A single-record group has no defined sample SD. These associations are descriptive, not causal.")
     factor_tabs = st.tabs([FACTOR_LABELS[factor] for factor in ASSOCIATION_FACTORS])
     for tab, factor in zip(factor_tabs, ASSOCIATION_FACTORS):
         with tab:
             try:
                 summary = association_summary(filtered, factor)
-                _show_plotly(
-                    _association_figure(summary, subject, factor),
-                    key=f"factor_{subject}_{factor}",
-                )
+                with st.container(border=True):
+                    _show_plotly(
+                        _association_figure(summary, subject, factor),
+                        key=f"factor_{subject}_{factor}",
+                    )
                 if not summary.empty:
                     sparse_groups = int((summary["n"] < 5).sum())
                     if sparse_groups:
@@ -544,7 +597,6 @@ def _render_static_eda(subject: str, data_error: str | None) -> None:
     if data_error:
         st.caption(f"Raw-data status: {data_error}")
     grade_path = TABLE_DIR / "eda_grade_distribution.csv"
-    association_path = TABLE_DIR / "eda_g3_associations.csv"
     try:
         grades = pd.read_csv(grade_path)
         grades = grades.loc[grades["subject"] == subject]
@@ -558,31 +610,15 @@ def _render_static_eda(subject: str, data_error: str | None) -> None:
             _show_plotly(figure, key=f"static_grade_plot_{subject}")
         else:
             st.warning("The committed grade summary is missing or has no selected rows.")
-        associations = pd.read_csv(association_path)
-        associations = associations.loc[
-            (associations["subject"] == subject)
-            & associations["factor"].isin(ASSOCIATION_FACTORS)
-        ]
-        show_columns = [
-            column for column in
-            ("factor_label", "method", "n", "effect_size_name", "effect_size", "q_value", "status")
-            if column in associations.columns
-        ]
-        st.subheader(f"Committed association summary · {subject}")
-        st.caption("Rank-based associations are observational summaries, not causal estimates.")
-        _show_dataframe(associations[show_columns], hide_index=True)
+        st.caption("This distribution is the committed full-subject snapshot; it is not a locally filtered cohort.")
+        _render_course_findings(subject, expanded=True)
     except (FileNotFoundError, OSError, pd.errors.ParserError, KeyError, ValueError) as exc:
         st.warning(f"No complete static EDA snapshot is available: {exc}")
         st.code("./.venv/bin/python scripts/run_eda.py", language="bash")
         return
 
-    figure = FIGURE_DIR / "eda_ordinal_g3_associations.png"
-    absence_figure = FIGURE_DIR / "eda_absences_g3_associations.png"
-    st.caption("The images below include both subject files. The subject selector changes the interactive snapshot chart and association table above.")
-    if figure.is_file():
-        st.image(str(figure), caption="Committed subject-separated ordinal association plots")
-    if absence_figure.is_file():
-        st.image(str(absence_figure), caption="Committed subject-separated absences association plot")
+    st.caption("Original supplementary analyses and all eleven static research figures remain available in reports/; no snapshot is recomputed here.")
+    st.code("python scripts/download_data.py", language="bash")
 
 
 def _render_eda(frames: dict[str, pd.DataFrame] | None, data_error: str | None) -> None:
@@ -644,39 +680,40 @@ def _render_model_comparison(metrics: pd.DataFrame | None, metrics_error: str | 
     for column in ("mae", "rmse", "r2", "MAE difference vs Dummy"):
         if column in display:
             display[column] = display[column].map(lambda value: f"{float(value):.3f}")
-    _show_dataframe(
-        display,
-        hide_index=True,
-        column_config={
-            "train_n": st.column_config.NumberColumn("Train n", format="%d"),
-            "test_n": st.column_config.NumberColumn("Held-out n", format="%d"),
-            "mae": st.column_config.TextColumn("MAE (grade points)"),
-            "rmse": st.column_config.TextColumn("RMSE (grade points)"),
-            "r2": st.column_config.TextColumn("R²"),
-            "MAE difference vs Dummy": st.column_config.TextColumn("MAE difference vs Dummy"),
-        },
-    )
-    st.caption("A negative MAE difference vs Dummy means lower error than the baseline. MAE/RMSE use grade points; R² is unitless and can be negative.")
-
-    metric_name = st.selectbox(
-        "Metric to chart", ["mae", "rmse", "r2"], format_func={"mae": "MAE · lower is better", "rmse": "RMSE · lower is better", "r2": "R² · higher is better"}.get,
-        key="metric_chart_select",
-    )
+    controls = st.columns([1, 2])
+    with controls[0]:
+        metric_names = ["mae", "rmse", "r2"]
+        metric_name = st.selectbox(
+            "Metric to chart", metric_names,
+            index=metric_names.index(st.session_state.get("saved_metric_chart_select", "mae")),
+            format_func={"mae": "MAE · lower is better", "rmse": "RMSE · lower is better", "r2": "R² · higher is better"}.get,
+            key="metric_chart_select", on_change=_remember_subject, args=("metric_chart_select",),
+        )
+    with controls[1]:
+        available_models = rows["model"].astype(str).tolist()
+        selected_models = st.multiselect(
+            "Models to compare", available_models,
+            default=st.session_state.get(f"saved_compare_models_{subject}", available_models),
+            key=f"compare_models_{subject}",
+        )
+        st.session_state[f"saved_compare_models_{subject}"] = selected_models
+    chart_rows = rows.loc[rows["model"].isin(selected_models)]
     metric_label = {"mae": "MAE", "rmse": "RMSE", "r2": "R²"}[metric_name]
     st.caption("The summary above compares MAE. This selector changes only the chart; saved scores and cohort filters do not change model evaluation.")
     chart = go.Figure(
         go.Bar(
-            x=rows["model"].astype(str),
-            y=rows[metric_name],
-            marker_color=["#6B7280" if name == "Dummy baseline" else "#0072B2" if name == "Linear Regression" else "#D55E00" for name in rows["model"].astype(str)],
-            text=[f"{float(value):.3f}" for value in rows[metric_name]],
+            x=chart_rows["model"].astype(str),
+            y=chart_rows[metric_name],
+            marker_color=["#73786f" if name == "Dummy baseline" else GREEN if name == "Linear Regression" else ORANGE for name in chart_rows["model"].astype(str)],
+            text=[f"{float(value):.3f}" for value in chart_rows[metric_name]],
+            customdata=chart_rows[["train_n", "test_n"]],
             textposition="outside",
-            hovertemplate="%{x}<br>" + metric_label + " %{y:.3f}<extra></extra>",
+            hovertemplate="%{x}<br>" + metric_label + " %{y:.3f}<br>Train n=%{customdata[0]}<br>Held-out n=%{customdata[1]}<extra></extra>",
             cliponaxis=False,
         )
     )
     chart.update_layout(
-        title=f"{subject} · held-out {metric_label} by model",
+        title=f"{subject} · held-out {metric_label}",
         xaxis_title="Model",
         yaxis_title={"mae": "MAE (grade points)", "rmse": "RMSE (grade points)", "r2": "R²"}[metric_name],
         template="plotly_white",
@@ -684,7 +721,26 @@ def _render_model_comparison(metrics: pd.DataFrame | None, metrics_error: str | 
         showlegend=False,
     )
     _style_chart(chart)
-    _show_plotly(chart, key=f"metrics_chart_{subject}_{metric_name}")
+    if chart_rows.empty:
+        st.info("Select at least one model in Models to compare to display saved scores.")
+    else:
+        with st.container(border=True):
+            _show_plotly(chart, key=f"metrics_chart_{subject}_{metric_name}")
+    with st.expander("All saved evaluation scores", expanded=False):
+        _show_dataframe(
+            display,
+            hide_index=True,
+            column_config={
+                "train_n": st.column_config.NumberColumn("Train n", format="%d"),
+                "test_n": st.column_config.NumberColumn("Held-out n", format="%d"),
+                "mae": st.column_config.TextColumn("MAE (grade points)"),
+                "rmse": st.column_config.TextColumn("RMSE (grade points)"),
+                "r2": st.column_config.TextColumn("R²"),
+                "MAE difference vs Dummy": st.column_config.TextColumn("MAE difference vs Dummy"),
+            },
+        )
+        st.caption("A negative MAE difference vs Dummy means lower error than the baseline. MAE/RMSE use grade points; R² is unitless and can be negative.")
+
     st.subheader("How to read the metrics")
     definitions = st.columns(3)
     definitions[0].markdown("**MAE**\n\nAverage absolute error in grade points. Lower is better; directly comparable to the 0–20 grading scale.")
@@ -734,6 +790,8 @@ def _prediction_input_form(frame: pd.DataFrame, columns: tuple[str, ...], subjec
                     default_value = mode.iloc[0] if not mode.empty else options[0]
                     if isinstance(default_value, np.generic):
                         default_value = default_value.item()
+                    input_key = f"prediction_{subject}_{model_name}_{column}"
+                    default_value = st.session_state.get(f"saved_{input_key}", default_value)
                     index_value = options.index(default_value) if default_value in options else 0
                     label = FEATURE_LABELS.get(column, column.replace("_", " ").capitalize())
                     with grid[index % 2]:
@@ -741,7 +799,7 @@ def _prediction_input_form(frame: pd.DataFrame, columns: tuple[str, ...], subjec
                             label,
                             options=options,
                             index=index_value,
-                            key=f"prediction_{subject}_{model_name}_{column}",
+                            key=input_key,
                             format_func=lambda value, field=column: _input_display_value(field, value),
                             help="Choices come from the validated records for this subject; the controls do not include interim or final grade fields.",
                         )
@@ -750,6 +808,9 @@ def _prediction_input_form(frame: pd.DataFrame, columns: tuple[str, ...], subjec
                     value_map[column] = selected
         st.caption("Defaults are per-field modes from the selected subject, not a real student's record. Choose a combination for this demonstration.")
         submitted = st.form_submit_button("Estimate final grade", type="primary")
+    if submitted:
+        for column, value in value_map.items():
+            st.session_state[f"saved_prediction_{subject}_{model_name}_{column}"] = value
     return submitted, value_map
 
 
@@ -787,12 +848,15 @@ def _render_prediction(
         st.code("./.venv/bin/python scripts/run_model_experiments.py", language="bash")
         return
 
-    subject = _subject_selector("Prediction subject", "prediction_subject")
+    selectors = st.columns(2)
+    with selectors[0]:
+        subject = _subject_selector("Prediction subject", "prediction_subject")
     source = frames[subject]
     try:
         columns = prediction_feature_columns(manifest, subject, source)
     except ValueError as exc:
         st.error(str(exc))
+        st.info("Restore the matching trusted manifest and model files for this checkout; see README setup.")
         return
 
     available: list[tuple[str, Path]] = []
@@ -812,18 +876,27 @@ def _render_prediction(
         return
 
     available_names = [name for name, _ in available]
+    unavailable_names = [name for name in MODEL_ORDER if name not in available_names]
+    if unavailable_names:
+        st.warning(f"Unavailable for {subject}: {', '.join(unavailable_names)}. Restore the matching trusted artifacts and saved metric rows using README setup to enable these choices.")
     default_model = min(
         available_names,
         key=lambda name: float(subject_metrics.loc[subject_metrics["model"] == name, "mae"].iloc[0]),
     )
-    selected_model = st.selectbox(
-        "Saved model",
-        available_names,
-        index=available_names.index(default_model),
-        key=f"prediction_model_{subject}",
-    )
+    model_key = f"prediction_model_{subject}"
+    previous_model = st.session_state.get(f"saved_{model_key}", default_model)
+    with selectors[1]:
+        selected_model = st.selectbox(
+            "Saved model", available_names,
+            index=available_names.index(previous_model) if previous_model in available_names else available_names.index(default_model),
+            key=model_key, on_change=_remember_subject, args=(model_key,),
+        )
     artifact = dict(available)[selected_model]
-    st.caption(f"Using the existing `{artifact.name}` artifact. The app never fits or retrains models at startup.")
+    with st.expander("About this saved model"):
+        st.caption(f"Using the existing `{artifact.name}` artifact. The app never fits or retrains models at startup.")
+        st.caption("The initial model choice uses the lowest saved subject-specific MAE among available artifacts. This does not guarantee future performance. The Dummy baseline ignores profile values.")
+    st.subheader("Build a hypothetical student profile")
+    st.caption("29 source fields · three input groups · no names or identifiers. Submitted profiles are retained only in this session.")
     submitted, feature_values = _prediction_input_form(source, columns, subject, selected_model)
     if not submitted:
         return
@@ -836,6 +909,8 @@ def _render_prediction(
         st.info("Check the trusted local model files and README setup. No replacement estimate or automatic training is performed.")
         return
 
+    st.subheader(f"Your illustrative estimate · {subject}")
+    st.caption(f"{selected_model} · hypothetical profile · final grade G3")
     st.success(f"Illustrative estimated G3: **{estimate:.2f} / 20**")
     st.caption("This estimate belongs to the submitted values. After editing form inputs, press Estimate final grade again.")
     if estimate < 0 or estimate > 20:
@@ -855,32 +930,13 @@ def main() -> None:
     frames, data_error = _load_app_data()
     metrics, metrics_error = _load_app_metrics()
     manifest, manifest_error = _load_app_manifest()
-    artifact_files_available = False
-    if manifest is not None:
-        for subject in SUBJECTS:
-            for model_name in MODEL_ORDER:
-                try:
-                    artifact = model_artifact_path(ARTIFACT_DIR, manifest, subject, model_name)
-                except (FileNotFoundError, ValueError):
-                    continue
-                if artifact.is_file():
-                    artifact_files_available = True
-                    break
-            if artifact_files_available:
-                break
-
-    with st.sidebar:
-        st.markdown("## Student Performance")
-        st.caption("Research dashboard · Mathematics and Portuguese")
-        section = st.radio(
-            "Navigate",
-            ["Overview", "Exploratory Analysis", "Model Comparison", "Prediction Demo"],
-        )
-        st.divider()
-        st.caption("Data status")
-        st.markdown("✅ Both datasets validated" if frames else "⚠️ Raw data missing or invalid")
-        st.markdown("✅ Saved metrics loaded" if metrics is not None else "⚠️ Metrics unavailable")
-        st.markdown("✅ Saved model files available" if artifact_files_available else "⚠️ Saved model files unavailable")
+    st.markdown('<div class="sp-brand">STUDENT PERFORMANCE / UCI RESEARCH</div>', unsafe_allow_html=True)
+    section = st.radio(
+        "Navigate",
+        ["Overview", "Exploratory Analysis", "Model Comparison", "Prediction Demo"],
+        horizontal=True,
+        key="page_navigation",
+    )
 
     if section == "Overview":
         _render_overview(frames, data_error, metrics, metrics_error)

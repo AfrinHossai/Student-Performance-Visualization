@@ -1,130 +1,100 @@
 # Dashboard Usability and Classroom Demonstration Guide
 
-## Scope and verification boundary
+## Interface and navigation
 
-The dashboard retains its four-page structure and uses the existing official subject files, saved estimators, and committed evaluation tables. This audit changes interaction reliability, labels, small-cohort cautions, and presentation of controls; it does not fit models, alter research methodology, or revise results. Mathematics and Portuguese remain separate because students may overlap.
+The dashboard uses a warm cream background, pale rounded cards, restrained green/yellow/orange accents, and dark text. The **Navigate** radio sits horizontally above the page header with four destinations: **Overview**, **Exploratory Analysis**, **Model Comparison**, and **Prediction Demo**. It uses Streamlit's native keyboard-accessible radio control; choices wrap when space is limited. There is no sidebar navigation or sidebar availability checklist.
 
-Inspection covered [the application](../app/streamlit_app.py), [dashboard helpers](../src/student_performance/dashboard_logic.py), tests, README, data preparation/validation, EDA, statistical and model reports, and the existing [responsible-use guidance](bias_ethics.md).
+Subject selectors are page-specific and remember their last selection during the session. Applied EDA cohorts are stored separately for each subject. Grade-period selections, metric/model comparison choices, the prediction model, and submitted hypothetical profiles survive navigation. Submit form changes before leaving a page: unsubmitted browser drafts are not a saved cohort or profile. Reloading into a new session resets session state.
 
-**Verification performed on 2026-12-01:** Streamlit AppTest checks with temporary software fixtures; separate AppTest interactions using the real local official datasets and six existing saved estimators; an actual localhost server startup/health check; inference-only reproduction checks; and file-hash preservation checks. Model fitting and outbound HTTP were blocked during the real-input AppTest checks.
+The layout uses responsive columns and charts, with reduced padding below 640 pixels. Plotly labels, hover details, counts, and marker shapes supplement color. Native navigation has an explicit label and a visible focus outline. These implementation choices have automated checks; rendered browser appearance, keyboard focus, screen readers, and projector/narrow-window behavior still require a visual rehearsal.
 
-**Browser visual review was not performed.** Browser access was unavailable and native computer-use permission was denied. AppTest verifies application execution, widget states, displayed messages, and chart specifications; it does not verify rendered pixels, actual browser tab clicks, keyboard focus order, chart-toolbar behavior, screen readers, or phone/projector layout. Those checks remain an explicit classroom rehearsal item.
+## Overview
 
-## Navigation and page/control inventory
+- **Subject record cards:** show actually loaded Mathematics and Portuguese records separately. With the validated official files, these are 395 and 649. Expected archive counts are explicitly labeled in captions. If complete validation fails, cards say **Unavailable**, and charts are withheld; expected counts never stand in for loaded records. The files can overlap in students, so counts must not be added to estimate unique students.
+- **Overview subject:** changes the full-subject G3 cards, distribution, four attribute donuts, and saved course-comparison section. It does not apply EDA cohort filters.
+- **Grade cards:** show mean, median, and sample standard deviation (n−1 denominator) for final grade G3. Grades use a 0–20 scale; SD is in grade points.
+- **Final-grade distribution:** shows within-period percentages with actual counts in hover details. The Overview plots G3 only; EDA offers G1/G2/G3.
+- **Four attribute donuts:** recorded sex (F/M), school (GP/MS), extra school support (yes/no), and past failures grouped as zero versus one or more. Each shows category labels, counts, percentages, a total, and hover details. Text captions repeat counts/percentages for readability. Recorded sex is the source field, not a measurement of gender identity. These distributions are descriptive and do not explain grade differences.
+- **Course comparisons:** a collapsed section displays the existing subject-specific Welch results for previous failures and extra school support. Group n, mean, median, sample SD, mean difference, t, df, and actual p-values come from the original saved table. Display rounding does not alter saved precision. Results refer to the full research subject, regardless of EDA filters. H0/H1, nominal unadjusted α=0.05, multiple-comparison risk across four tests, clustering assumptions, and observational limitations accompany the results. Earlier rank analyses remain supplementary in the research reports.
+- **Research boundaries and responsible use:** remain visible, including privacy, fairness, generalization, and timing limits. Use fictional profiles; do not use an estimate as the sole basis for grading, admission, or intervention. Download the existing bias/ethics report if useful.
+- **Technical notes and setup:** discreetly explain validation and saved artifacts and provide recovery commands when needed. No success checklist is repeated here.
 
-The sidebar's visible **Navigate** radio has Overview, Exploratory Analysis, Model Comparison, and Prediction Demo. Selecting a page reruns the corresponding view without training. Three text/icon status lines indicate dataset validation, saved metrics, and whether any registered model files exist. File availability alone is not proof that every model is compatible; prediction performs additional checks when submitted.
+## Exploratory Analysis
 
-Subject selectors are page-specific and remember their last selected subject across navigation. A selection on one page does not change another page's subject. Applied EDA filters are stored separately for each subject during the session. Prediction's model selector defaults to the available model with the lowest saved subject-specific MAE; that is a descriptive holdout choice, not a guarantee of best future performance.
-
-### Overview
-
-| Control or information area | Operation and expected response |
+| Control | Behavior |
 | --- | --- |
-| Mathematics/Portuguese record cards | Show 395/649 loaded records when both files validate; otherwise explicitly label expected archive counts and unavailable validation. Counts are not unique-student totals. |
-| UCI source link | Opens the source documentation when network access is available; following it is optional. |
-| Download the bias and ethics report | Downloads the existing Markdown guidance when the report exists. It contains aggregate findings, not raw records. |
-| Data and model availability expander | Shows loaded/unavailable states and setup commands. It does not retrieve data or train models automatically. |
-| Research boundaries and responsible-use text | Remain visible without an acknowledgement gate or modal. Navigation remains available; no new page was added. |
+| Subject | Select Mathematics or Portuguese. The source count, available categories, and absence range follow that subject. Returning restores its applied cohort. |
+| Filters expander | Contains School, Sex, weekly Study time category, Past failures category, Mother's/Father's education categories, and an inclusive cumulative-absences range. |
+| Apply filters | Commits all selections together. Charts use their intersection. Empty category selections deliberately match no records. A confirmation toast appears. |
+| Reset filters | Restores all categories and the full absence range for the current subject; leaves the other subject's cohort intact. |
+| Records in view | Shows applied-cohort n and the validated source count. Mean/median/sample-SD cards describe this same cohort. |
+| Grade periods | Choose G1, G2, and/or G3. Each trace uses its own within-period counts/percentages. An empty selection gives recovery guidance. |
+| Five association tabs | Weekly study time, School absences, Past class failures, Mother's education, Father's education. Each chart uses the same applied cohort. |
 
-### Exploratory Analysis with local validated data
+Association bars show **mean G3**, whiskers show **± one sample SD**, and dark diamond markers show **median G3**. Counts appear on category labels and in hover details; hover also reports mean, median, and SD. SD describes spread, not a confidence interval. A single-record group has no defined sample SD and no SD whisker. The grading scale is 0–20; mean ± SD whiskers are descriptive summaries and can extend beyond that scale.
 
-| Control | Operation and expected response |
-| --- | --- |
-| Subject | Select Mathematics or Portuguese; charts, counts, option lists, and full absence range use that file. First use starts with all records. Returning to a subject restores its applied cohort. |
-| Filters expander | Opens the cohort form. Submit edits before navigating; unfinished edits are not a saved cohort. |
-| School multiselect | GP and/or MS; an empty selection deliberately matches no records. |
-| Sex multiselect | Recorded F and/or M codes; an empty selection matches no records. These are the dataset's categories, not a measurement of gender identity. |
-| Study time category multiselect | Ordered codes 1–4 displayed with weekly-hour meanings; selects one or more recorded categories. |
-| Past failures category multiselect | Recorded codes 0–3; selects one or more categories without recoding them. |
-| Mother's/Father's education multiselects | Separate ordered 0–4 selections, displayed from none through higher education. |
-| Cumulative absences slider | Inclusive lower/upper count range; full defaults are 0–75 for Mathematics and 0–32 for Portuguese. It filters only exploratory data, not prediction inputs. |
-| Apply filters | Commits all six category selections and the absence range together. Record count and charts use their intersection. A confirmation toast appears without interrupting the page. |
-| Reset filters | Restores every category and the full absence range for the current subject, then redraws its full cohort. It does not reset grade-period choices, another subject, or model settings. |
-| Records in view | Shows the selected count alongside the validated source count; it updates only for the applied cohort. |
-| Grade periods multiselect | G1, G2, and/or G3; defaults to G3. Each displayed trace uses its own within-period percentages/counts from the applied cohort. An empty selection explains how to restore a distribution. |
-| Five association tabs | Weekly study time, School absences, Past class failures, Mother's education, Father's education. Each contains category medians/IQRs from the same applied cohort, with counts on category labels and in hover details. |
+Ordered categories follow recorded numeric order. Weekly study time and parental education have explanatory category labels. Absence bands remain 0, 1, 2–3, 4–5, 6–10, and 11+. Absences are descriptive here and remain excluded from prediction. The original median/IQR helper values and research tables are preserved; the dashboard's new emphasis uses course-aligned means, medians, and sample SDs.
 
-All ordinal categories now follow recorded numeric order rather than first-row appearance. Absences use the existing bands 0, 1, 2–3, 4–5, 6–10, and 11+. Bars are medians and whiskers are Q1–Q3, not confidence intervals or causal effects. Distribution axes retain the grade scale and identify subject/cohort count. No row-level table or raw-data download is added.
+An empty cohort shows zero with instructions to broaden or reset filters, without substitute charts. Cohorts below 20 receive a prominent instability/disclosure warning. Groups below five retain a sparse-group caution. These are caution thresholds, not power guarantees or privacy protection; small groups are not suppressed. Avoid sharing tiny-cohort screenshots or inferring individual records. No row-level table or raw-data download is offered.
 
-An empty cohort shows count zero and recovery instructions, with no charts substituted. A nonempty cohort below 20 gets a prominent instability/disclosure caution; category groups below five retain the existing uncertainty note. These are caution thresholds, not statistical-power guarantees or privacy protection. Small groups are not suppressed, so avoid publishing tiny-cohort screenshots or attempting to infer individual records. The existing ethics report's warning about the absence of enforced minimum cohort sizes still applies.
+Plotly supplies aggregate hover details and version-dependent zoom, pan, reset, and legend controls. Browser toolbar/keyboard behavior has not been visually verified.
 
-Plotly supplies chart hover and version-dependent toolbar/legend interactions. Hover exposes aggregate counts and summaries. Where provided, zoom/pan and double-click/reset return the view to its original range; grade legends toggle displayed traces without changing the underlying cohort. Table/toolbar and keyboard behavior need browser rehearsal; they were not visually verified in this audit.
+### Without validated raw files
 
-### Exploratory Analysis without usable local raw files
+The page clearly labels a **committed snapshot** mode, with no cohort filters. The subject and grade-period selectors control the committed grade-distribution table. The saved course Welch comparisons follow the selected subject and remain explicitly full-subject results. No rank-test table is presented as the primary course analysis. All supplementary files and eleven static research figures remain in `reports/` unchanged. Missing/malformed assets give recovery guidance, without invented observations. Restore the official raw files with `python scripts/download_data.py` to enable filtering.
 
-The page explicitly enters a **committed snapshot** mode. The Subject selector and Grade periods in the committed snapshot multiselect affect the plotted committed grade table; the association table also follows the selected subject. Cohort filters are unavailable. The two supporting PNGs include both subject files, which is now stated above them. Snapshot values are not presented as freshly filtered data. Missing or malformed snapshot assets produce setup guidance rather than substitute observations.
+## Model Comparison
 
-### Model Comparison
+The subject selector uses original saved holdout rows for Dummy baseline, Linear Regression, and Random Forest. **Metric to chart** offers MAE/RMSE (lower is better) and R² (higher is better). **Models to compare** selects any subset; clearing it displays instructions to choose a model. Choices affect the chart only. EDA cohorts never recompute evaluations.
 
-| Control or output | Operation and expected response |
-| --- | --- |
-| Subject | Selects the corresponding saved metric rows. EDA cohort filters do not recompute or alter model evaluation. |
-| Saved metric table | Lists models, train/held-out n, MAE/RMSE in grade points, unitless R², and MAE difference versus Dummy. Negative MAE difference means lower error. |
-| MAE summary | Describes the lowest fitted-model held-out MAE versus the baseline, independently of the chart selector. |
-| Metric to chart | MAE or RMSE (lower is better), or R² (higher is better). Updates chart title, axis units, values, and hover labels. Negative R² values remain visible and are not clipped to zero. |
-| Metric definitions | Explain each score and its limitations. The data are the existing subject-specific holdouts, not a newly evaluated cohort. |
+Bars include numerical values, with train/held-out n in hover details. Negative R² remains visible. **All saved evaluation scores** contains the complete table, including MAE difference versus Dummy; a negative difference means lower error. The summary above the controls always describes MAE across the saved fitted models, independently of the chart's selected metric/models.
 
-All three models appear together; this page has no separate model-selection dropdown. Missing metric data gives instructions and no invented score/chart. The original table continues to show Mathematics Linear Regression MAE 3.340 and Portuguese Random Forest MAE 1.969; neither is a prediction interval or a causal result.
+- **MAE:** average absolute error in grade points, on the same units as G3.
+- **RMSE:** square root of mean squared error in grade points; larger misses receive extra weight.
+- **R²:** explained variation relative to the held-out target mean; unitless and potentially negative.
 
-### Prediction Demo
+Scores remain from the original 80/20 split with `random_state=42`. Mathematics Linear Regression MAE remains 3.340; Portuguese Random Forest MAE remains 1.969. These are holdout scores, not individual prediction intervals. Subject results are separate and may involve overlapping students. Missing metrics produce a warning and setup instructions, with no substitute chart or invented score.
 
-| Control | Operation and expected response |
-| --- | --- |
-| Prediction subject | Determines the validated source schema, observed option values, available model files, and matching saved metric rows. |
-| Saved model | Chooses an evaluated Dummy baseline, Linear Regression, or Random Forest artifact available for that subject. The baseline ignores feature values. Missing files are not offered; no available evaluated model produces setup guidance. |
-| Three input tabs | Student and family; Study and school support; Daily routine and wellbeing. Each contains labeled, source-constrained selectboxes in two columns. |
-| Estimate final grade | Submits all 29 values together, constructs the exact manifest feature order, loads the saved compatible artifact, and calls prediction only. Shows an illustrative G3 estimate to two decimals and matching held-out MAE/RMSE/R². |
+## Prediction Demo
 
-The exact source inputs, before model encoding, are:
+Choose **Prediction subject** and **Saved model** above the form. Only models with matching saved evaluation rows and available subject artifacts are offered. The initial selection is the available model with the lowest saved subject-specific MAE; this does not guarantee future performance. Missing choices receive recovery guidance. **About this saved model** contains artifact details; no model is fitted when opening or using the app.
 
-| Form tab | Source fields |
+The form retains all **29** original inputs in three tabs and two columns:
+
+| Tab | Fields |
 | --- | --- |
 | Student and family (12) | `school`, `sex`, `age`, `address`, `famsize`, `Pstatus`, `Medu`, `Fedu`, `Mjob`, `Fjob`, `reason`, `guardian` |
 | Study and school support (11) | `traveltime`, `studytime`, `failures`, `schoolsup`, `famsup`, `paid`, `activities`, `nursery`, `higher`, `internet`, `romantic` |
 | Daily routine and wellbeing (6) | `famrel`, `freetime`, `goout`, `Dalc`, `Walc`, `health` |
 
-There are 29 field controls plus the two selectors above the form. G1, G2, G3, and absences are never model inputs. Labels now clarify age units, recorded sex, school code, nursery attendance, and school-choice reason; address, household size, cohabitation, travel time, study time, and parental education have explanatory option labels. Other ordinal fields retain recorded codes; consult [data preparation](data_preparation.md) rather than treating them as continuous measurements.
+Defaults are per-field subject modes, forming a hypothetical composite rather than selecting a real student. Use fictional settings only. Options come from validated subject records, and labels clarify source codes and units. G1, G2, G3, and absences remain excluded. Their exclusion does not establish the timing of every other field. Category, missing-value, finite/integer/range, exact-schema, and fitted-feature-order validation remain in place.
 
-Defaults are per-field modes for the selected subject, forming a hypothetical composite rather than selecting a real student. Inputs can describe a combination rarely or never jointly observed. Use fictional settings only. Known fields receive category, missing-value, finite/integer/range, exact-schema, and fitted-feature-order checks. A damaged or incompatible artifact gives an actionable error without a replacement prediction or automatic fitting.
+**Estimate final grade** submits all fields together and runs the existing saved artifact. The result identifies subject/model, displays the unmodified G3 estimate to two decimals, and shows that model's original MAE/RMSE/R². An out-of-range regression output is warned about and never clipped. Held-out metrics describe the model, not uncertainty for this profile. The baseline ignores feature values.
 
-After editing inputs, submit again: a visible estimate belongs to the last submitted values. Changing subject/model removes the previous result until another submission. Regression outputs are not clipped; if one lies outside 0–20, a warning explains that. Held-out metrics describe the model, not individual uncertainty. Excluding four timing-sensitive fields does not establish that every remaining input was collected before the intended prediction point.
+After editing, submit again: a displayed estimate belongs to the last submitted values. Changing subject/model or leaving the page removes the result until another submission. Submitted field values and model choices are retained separately per subject/model during the session. The app writes no submitted profile to a file/database. Missing or incompatible artifacts give actionable recovery guidance, without replacement estimates or automatic fitting.
 
-## Defects corrected and accessibility review
+## Verification on 2026-12-03
 
-- Apply filters raised a Streamlit exception because its toast used an unsupported checkmark icon; the toast now uses plain text.
-- There was no reset action, and committed filters/subject choices could be lost after widget cleanup during navigation. Reset and separate session state now give predictable subject-specific behavior.
-- Ordinal charts followed file order (for example, failures 0, 3, 2, 1). Display ordering is corrected while category statistics remain unchanged.
-- Very small overall cohorts lacked a prominent caution. Counts, tiny-cohort recovery guidance, category n labels, and existing sparse-group notes are now explicit.
-- Several form labels were cryptic; R² chart labels and baseline-difference explanations were inconsistent or incomplete. These are clarified without changing metrics.
-- Corrupt model files could raise uncaught deserialization exceptions. Common missing/incompatible-file failures now remain inside the app's recovery flow.
-- Availability text could imply that both files individually failed when only complete validation was unavailable. The wording now matches what is known. The prediction warning no longer claims that every remaining field's timing is established.
+The full suite passed **146 tests**. Dashboard checks cover horizontal navigation and absent sidebar status messages, source-based cards/donuts, saved Welch values, subject/cohort restoration, all filters and Apply/Reset, empty/tiny cohorts, grade selections, five association views, model subsets/empty selections, both subjects × three metrics, both subjects × three saved model choices, all 29 inputs, submitted-profile restoration, validation, and unavailable/corrupt dependencies. Software fixtures remain separate from research data.
 
-The existing local light theme and sidebar palette are preserved. Sidebar text/background declarations have nominal sRGB contrast ratios of 14.40:1 for main text and 6.39:1 for captions; chart text against white is 16.22:1. These calculations describe configured colors, not rendered accessibility certification. Navigation now has a visible label, and the existing sidebar focus outline remains; chart counts no longer require hover alone. A narrow-screen CSS rule reduces padding below 640 pixels. Browser reflow, focus, clipped text, actual contrast, and assistive-technology operation remain unverified.
+Additional real-input checks validated the official 395/649 files, generated ten Overview charts and twelve EDA chart specifications, exercised subject switching and Apply/Reset/empty recovery, matched six model/metric chart combinations to the saved CSV, and matched all six submitted hypothetical estimates to direct inference from original saved artifacts. Training and outbound HTTP were blocked during these dashboard checks. Overall mean/median/sample SD matched the saved course table. Inference-only figure verification reproduced all six original model evaluations and checked original EDA tables; its eleven figures matched the originals byte for byte. SHA-256 checks confirmed all 43 protected raw/model/research files remained unchanged. No files inside `presentations/` were modified.
 
-## Interaction checks and reproducibility
-
-The complete `python -m pytest -v` suite passed **116 tests**, including 24 new unit/integration cases. Temporary software fixtures check every filter, reset, subject/navigation restoration, unsubmitted edits, grade selection, all five association specifications, both subjects × three metrics, both subjects × three model choices with exactly 29 fields, invalid values, corrupted artifacts, empty/tiny states, and unavailable raw/metrics/manifest/model dependencies. The existing responsible-use test still exercises all four pages with unavailable inputs. AppTest does not simulate browser draft retention or actually click Plotly/factor tabs; it verifies their generated content and state transitions supported by the test interface.
-
-Separate checks used the real official local files and all six original saved estimators, with estimator fitting and outbound HTTP blocked. All three grade periods and five association views generated for both subjects, six metric-chart combinations matched the saved CSV values, and all six submitted hypothetical predictions matched direct inference from the selected saved artifact. Each prediction showed the matching original metric row. A combined filter (MS, F, study codes 2/3, failures 0/1, both parents' education 2/3/4, absences 0–10) yielded **12/395 Mathematics** and **51/649 Portuguese** records, then empty selections and resets recovered correctly. These are interaction checks, not new inferential research findings.
-
-The inference-only command below verified the original EDA tables and all six model evaluations; all eleven exported PNGs matched the existing files byte for byte. It wrote only a separate temporary output directory. Hash checks confirmed that all 41 pre-existing protected raw/model/report/presentation files remained unchanged.
+A local server started successfully and its health endpoint returned `ok`. **Visual browser review remains unverified:** browser access was unavailable and native computer-use permission was denied. Automated chart/widget checks and HTTP health do not verify rendered pixels, chart interactions, keyboard focus order, screen-reader operation, or narrow-window/projector layout.
 
 ```bash
-python -m pytest -v
-python scripts/render_static_figures.py --output-dir /tmp/student-dashboard-review
+python -m pytest -q
+python scripts/render_static_figures.py --output-dir /tmp/student-dashboard-redesign-figures
 python -m streamlit run app/streamlit_app.py --server.address=127.0.0.1 --browser.gatherUsageStats=false
 ```
 
-A localhost startup smoke test returned `ok` from Streamlit's health endpoint and the temporary server was stopped. This proves startup/HTTP health, not browser appearance. Missing-input scenarios were simulated in tests rather than removing or editing the actual local research files. No research models were fitted, and no raw rows or submitted profiles were written to a file/database by the app.
+The figure command above verifies saved research outputs and writes only its separate temporary destination. The existing suite's model-training tests use temporary synthetic fixtures; original research models are never retrained by dashboard checks.
 
-## Classroom demonstration workflow
+## Classroom demonstration
 
-1. Before class, follow [README setup](../README.md#setup-and-reproduction), validate the local datasets, and ensure the trusted saved models/metrics are present. For this audit no models were recreated. Start the localhost app with the command above and rehearse on the actual classroom browser/projector.
-2. On **Overview**, explain the two source counts and possible overlap, the four navigation choices, and the responsible-use boundaries. Open Data and model availability; optionally download the existing ethics report.
-3. On **Exploratory Analysis**, select Mathematics and open Filters. Keep all defaults except School = MS, then Apply filters; expect 46 of 395 records. Reset filters restores 395. Switch to Portuguese, apply MS, and expect 226 of 649; reset again. Clear School and apply to demonstrate the empty-state message and Reset recovery. Submit before navigating away.
-4. Select G1/G2/G3, hover a bar to explain counts/percentages, and visit the five association tabs. Explain medians, IQRs, group n, unequal groups, small-cohort cautions, and why none of these is a causal comparison. Rehearse chart zoom/reset and legend controls in the browser.
-5. On **Model Comparison**, select each subject and switch MAE, RMSE, and R². Explain lower/higher directions, negative R², the dummy baseline, and why cohort filters do not change these saved holdout scores.
-6. On **Prediction Demo**, explicitly choose a subject/model. Visit all three form tabs, identify the 29 inputs and four exclusions, and use a fictional composite. For a reproducible example, use each subject's defaults except age 17 and study-time code 3. The checked Linear Regression estimates were 10.32/20 for Mathematics and 13.59/20 for Portuguese; these are hypothetical demo outputs, not new performance metrics. Submit again after changes and identify which saved model/subject its MAE/RMSE/R² describe.
-7. Close by explaining that a model estimate is neither a grade decision nor an intervention recommendation. Do not enter identifying information, share tiny-cohort views, or interpret changing background inputs as causing a grade change. Keep the committed reports available if local interactive inputs are missing.
-
-Remaining rehearsal gaps are actual browser rendering, keyboard/screen-reader use, narrow-screen/projector behavior, and client-side chart interactions. The existing data, fairness, timing, and generalization limitations still apply. No dashboard rubric score or deployment suitability is guaranteed.
+1. Follow [README setup](../README.md#setup-and-reproduction), validate the local datasets, and ensure trusted saved artifacts and evaluation tables exist. Start the dashboard and rehearse its appearance on the classroom browser/projector.
+2. Use the top navigation. On Overview, explain separate subject counts and possible overlap, switch the Overview subject, inspect G3 and attribute distributions, then open the saved course comparisons. Explain the difference between descriptive spread and evidence about population means.
+3. In EDA, select Mathematics, set School = MS, and Apply filters: the official file yields 46 of 395 records. Reset restores 395. Portuguese yields 226 of 649 for MS. Clear School and Apply to demonstrate the empty state; Reset recovers it.
+4. Select G1/G2/G3 and visit the five association tabs. Explain mean bars, sample-SD whiskers, median diamonds, group n, uneven groups, and small-cohort cautions. Rehearse hover/zoom/reset controls in the browser.
+5. In Model Comparison, switch subject, metric, and model subset. Discuss error units, negative R², the baseline, and why filtering the cohort does not change saved holdout scores.
+6. In Prediction Demo, use a fictional composite. For the original reproducible example, retain each subject's defaults except age 17 and study-time code 3 with Linear Regression: estimates remain 10.32/20 for Mathematics and 13.59/20 for Portuguese. Identify the saved model and its metrics, and resubmit after changes.
+7. Close with the responsible-use limitations. An estimate is neither a grade decision nor an intervention recommendation; changing an input does not demonstrate a causal effect.

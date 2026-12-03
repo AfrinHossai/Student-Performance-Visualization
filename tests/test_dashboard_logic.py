@@ -19,6 +19,7 @@ from student_performance.dashboard_logic import (
     association_summary,
     load_validated_subject_data,
     load_model_artifact,
+    attribute_distribution,
 )
 
 
@@ -211,3 +212,29 @@ def test_corrupt_saved_artifact_has_an_actionable_error(tmp_path) -> None:
     path.write_bytes(b"")
     with pytest.raises(ValueError, match="trusted compatible local artifact"):
         load_model_artifact(path)
+
+
+def test_attribute_distributions_count_source_rows_and_group_failures_without_mutation() -> None:
+    source = _cohort().assign(schoolsup=["yes", "no", "no", "no"])
+    original = source.copy(deep=True)
+    for field, counts in {"sex": [2, 2], "school": [2, 2], "schoolsup": [1, 3], "failures": [2, 2]}.items():
+        result = attribute_distribution(source, field)
+        assert result["count"].tolist() == counts
+        assert result.percent.tolist() == [value * 25 for value in counts]
+        assert result.percent.sum() == 100
+    assert attribute_distribution(source, "failures").category.tolist() == ["Zero", "One or more"]
+    assert attribute_distribution(source.iloc[:1], "school")["count"].tolist() == [1, 0]
+    pd.testing.assert_frame_equal(source, original)
+    with pytest.raises(ValueError, match="Unsupported"):
+        attribute_distribution(source, "race")
+    with pytest.raises(ValueError, match="non-empty"):
+        attribute_distribution(source.iloc[:0], "sex")
+
+
+def test_association_descriptives_keep_sample_sd_mean_and_median() -> None:
+    source = _cohort().assign(studytime=2)
+    summary = association_summary(source, "studytime").iloc[0]
+    assert summary["mean"] == pytest.approx(source.G3.mean())
+    assert summary["median"] == source.G3.median()
+    assert summary["std"] == pytest.approx(source.G3.std(ddof=1))
+    assert pd.isna(association_summary(source.iloc[:1], "studytime").iloc[0]["std"])

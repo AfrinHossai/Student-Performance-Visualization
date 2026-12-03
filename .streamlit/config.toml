@@ -1,7 +1,7 @@
 [theme]
 base = "light"
-primaryColor = "#0072B2"
-backgroundColor = "#F6F8FB"
-secondaryBackgroundColor = "#EDF2F7"
-textColor = "#17212F"
+primaryColor = "#43745B"
+backgroundColor = "#FAF7EF"
+secondaryBackgroundColor = "#F1EDDC"
+textColor = "#26352E"
 font = "sans serif"
