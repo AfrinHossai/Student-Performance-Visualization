@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="540" viewBox="0 0 1000 540" role="img" aria-labelledby="title desc">
+<title id="title">Mean final grades (G3) by previous failure history</title>
+<desc id="desc">Mathematics: no previous failures n=312 mean 11.25; one or more failures n=83 mean 7.27. Portuguese: no previous failures n=549 mean 12.51; one or more failures n=100 mean 8.59. Two-sided Welch t-tests reported p below 0.001 in both subjects. Association does not establish causation.</desc>
+<style>text{font-family:Arial,Helvetica,sans-serif;fill:#263B40}.title{font-size:27px;font-weight:700}.sub{font-size:15px;fill:#53656A}.label{font-size:15px;font-weight:600}.value{font-size:20px;font-weight:700}.n{font-size:13px;fill:#67787B}.tick{font-size:14px;fill:#66797B}.subject{font-size:21px;font-weight:700}.note{font-size:14px;fill:#52686B}</style>
+<rect width="1000" height="540" fill="#FCFBF8"/>
+<text x="70" y="51" class="title">Mean Final Grades (G3) by Previous Failures</text>
+<text x="70" y="78" class="sub">Official UCI student performance records; group means on the 0–20 grade scale</text>
+<line x1="110" x2="904" y1="383" y2="383" stroke="#DCE5E4" stroke-width="1"/><text x="96" y="388" text-anchor="end" class="tick">0</text>
+<line x1="110" x2="904" y1="318" y2="318" stroke="#DCE5E4" stroke-width="1"/><text x="96" y="323" text-anchor="end" class="tick">5</text>
+<line x1="110" x2="904" y1="253" y2="253" stroke="#DCE5E4" stroke-width="1"/><text x="96" y="258" text-anchor="end" class="tick">10</text>
+<line x1="110" x2="904" y1="188" y2="188" stroke="#DCE5E4" stroke-width="1"/><text x="96" y="193" text-anchor="end" class="tick">15</text>
+<line x1="110" x2="904" y1="123" y2="123" stroke="#DCE5E4" stroke-width="1"/><text x="96" y="128" text-anchor="end" class="tick">20</text>
+<text x="39" y="255" transform="rotate(-90 39,255)" class="sub" text-anchor="middle">Mean final grade (0–20)</text>
+<text x="365" y="126" class="subject" text-anchor="middle">Mathematics</text>
+<text x="726" y="126" class="subject" text-anchor="middle">Portuguese</text>
+<text x="365" y="153" class="sub" text-anchor="middle">Difference: +3.99 points</text>
+<text x="726" y="153" class="sub" text-anchor="middle">Difference: +3.92 points</text>
+<line x1="551" y1="111" x2="551" y2="431" stroke="#D8E1DF" stroke-width="1"/>
+<rect x="288" y="236.71" width="78" height="146.29" rx="7" fill="#157C71"/><text x="327" y="225.71" class="value" text-anchor="middle">11.25</text><text x="327" y="405" class="label" text-anchor="middle">No failures</text><text x="327" y="422" class="n" text-anchor="middle">n=312</text>
+<rect x="394" y="288.55" width="78" height="94.45" rx="7" fill="#C99743"/><text x="433" y="277.55" class="value" text-anchor="middle">7.27</text><text x="433" y="405" class="label" text-anchor="middle">1+ failures</text><text x="433" y="422" class="n" text-anchor="middle">n=83</text>
+<rect x="649" y="220.37" width="78" height="162.63" rx="7" fill="#157C71"/><text x="688" y="209.37" class="value" text-anchor="middle">12.51</text><text x="688" y="405" class="label" text-anchor="middle">No failures</text><text x="688" y="422" class="n" text-anchor="middle">n=549</text>
+<rect x="755" y="271.33" width="78" height="111.67" rx="7" fill="#C99743"/><text x="794" y="260.33" class="value" text-anchor="middle">8.59</text><text x="794" y="405" class="label" text-anchor="middle">1+ failures</text><text x="794" y="422" class="n" text-anchor="middle">n=100</text>
+<line x1="110" y1="383" x2="904" y2="383" stroke="#95A7A5" stroke-width="1.5"/>
+<text x="120" y="467" class="note">Two-sided Welch t-tests: p &lt; 0.001 for both subject-specific comparisons.</text>
+<text x="120" y="489" class="note">Observed associations are descriptive; they do not establish causal effects.</text>
+<text x="120" y="512" class="note">Source: reports/tables/course_grade_descriptives.csv and course_welch_tests.csv.</text>
+</svg>
