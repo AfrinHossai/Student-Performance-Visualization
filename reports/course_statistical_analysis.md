@@ -53,6 +53,11 @@ Independent observations within and between groups are a design assumption, not 
 
 ## Four predefined Welch results
 
+![Mean final grades by previous failure history](figures/course_mean_g3_previous_failures.svg)
+
+*Figure: Students with zero previous failures had higher observed mean G3 than those with one or more failures in both subjects (Mathematics: 11.25 versus 7.27; Portuguese: 12.51 versus 8.59). The differences were 3.99 and 3.92 grade points, respectively. The plot uses the unrounded group means recorded in the course descriptives table; two-sided Welch p-values were below 0.001 for both comparisons. This is an association, not causal evidence.*
+
+
 | Subject | Comparison (group 1 vs group 2) | Mean difference | t | df | Actual p-value | Nominal decision | Status |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | Mathematics | Zero previous failures vs One or more previous failures | 3.9881448872412726 | 7.0155593112780652 | 118.3765817101917 | 1.5313385927684257e-10 | Reject H0 | tested |
