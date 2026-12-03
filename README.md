@@ -112,7 +112,6 @@ For classroom operation, see the [dashboard usability and demonstration guide](r
 | [Data validation](reports/data_validation.md) | Recorded 395/649-row schema, missingness, duplicate, and grade-range checks |
 | [EDA](reports/eda_report.md) | Five complementary visual views and student-friendly interpretations |
 | [Course statistical analysis](reports/course_statistical_analysis.md) | Selected CS133 G3 descriptives, four Welch t-tests, H0/H1, actual p-values, assumptions, and limitations |
-| [Supplementary statistical analysis](reports/statistical_analysis.md) | Earlier rank tests, effects, BH/BY adjustments, and limitations; preserved supporting evidence |
 | [Static visualization inventory](reports/static_visualization_audit.md) | All eleven figures, sources, axes, units, encodings, interpretations, and visual review |
 | [Model evaluation](reports/model_evaluation.md) | Split/tuning methodology, original scores, and held-out diagnostics |
 | [Bias and ethics](reports/bias_ethics.md) | Representation, observed subgroup errors, privacy, uncertainty, and responsible use |
